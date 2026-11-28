@@ -219,7 +219,14 @@ class Statistics {
 	 * se arregla (assistant#12).
 	 */
 	public static function unanswered_this_week(): int {
-		return count( self::get_unanswered( 200, WEEK_IN_SECONDS ) );
+		$cache = get_transient( 'convoca_assistant_unanswered_week' );
+		if ( false !== $cache ) {
+			return (int) $cache;
+		}
+
+		$total = count( self::get_unanswered( 200, WEEK_IN_SECONDS ) );
+		set_transient( 'convoca_assistant_unanswered_week', $total, 300 );
+		return $total;
 	}
 
 	/**
@@ -307,33 +314,18 @@ class Statistics {
 	}
 
 	/**
-	 * Get or generate a session ID (stored in browser session).
+	 * Identificador anónimo de la consulta, sin sesión PHP.
 	 *
 	 * @return string
 	 */
 	private static function get_session_id(): string {
-		if ( ! session_id() ) {
-			if ( ! headers_sent() ) {
-				$path   = defined( 'COOKIEPATH' ) && COOKIEPATH ? COOKIEPATH : '/';
-				$domain = defined( 'COOKIE_DOMAIN' ) && COOKIE_DOMAIN ? COOKIE_DOMAIN : '';
-
-				session_set_cookie_params(
-					array(
-						'lifetime' => 0,
-						'path'     => $path,
-						'domain'   => $domain,
-						'secure'   => function_exists( 'is_ssl' ) ? is_ssl() : false,
-						'httponly' => true,
-						'samesite' => 'Lax',
-					)
-				);
-			}
-			session_start();
-		}
-		if ( empty( $_SESSION['convoca_assistant_session'] ) ) {
-			$_SESSION['convoca_assistant_session'] = wp_generate_uuid4();
-		}
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- UUID generada por el propio plugin (wp_generate_uuid4).
-		return $_SESSION['convoca_assistant_session'];
+		// Sin `session_start()`: una consulta pública no abre sesión PHP. El identificador
+		// anónimo se deriva de la petición y del día; sirve para agrupar una conversación,
+		// no para identificar a nadie.
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- solo se usa para hash.
+		$ip = (string) wp_unslash( $_SERVER['REMOTE_ADDR'] ?? '' );
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- solo se usa para hash.
+		$ua = (string) wp_unslash( $_SERVER['HTTP_USER_AGENT'] ?? '' );
+		return substr( hash( 'sha256', $ip . '|' . $ua . '|' . gmdate( 'Y-m-d' ) ), 0, 32 );
 	}
 }
