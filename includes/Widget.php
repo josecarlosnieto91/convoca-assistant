@@ -128,6 +128,7 @@ class Widget {
 					'primaryColor'    => $settings['widget_primary_color'] ?? '#2563eb',
 					'title'           => $settings['widget_title'] ?? __( 'Asistente Virtual', 'convoca-assistant' ),
 					'greeting'        => $settings['widget_greeting'] ?? __( '¡Hola! ¿En qué puedo ayudarte?', 'convoca-assistant' ),
+					'searchMode'      => (string) ( $settings['search_mode'] ?? 'client' ),
 					'threshold'       => (float) ( $settings['search_fuse_threshold'] ?? 0.4 ),
 					'distance'        => (int) ( $settings['search_fuse_distance'] ?? 100 ),
 					'maxResults'      => (int) ( $settings['search_max_results'] ?? 10 ),

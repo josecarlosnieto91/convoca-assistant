@@ -1,3 +1,9 @@
+## [0.2.31] — 2026-11-28
+
+### Corregido
+
+- **el ajuste «Cliente / Servidor / Ambos» ya cambia el motor del widget**: `searchMode` llega al front; «Servidor» consulta `POST /assistant/search` y «Ambos» fusiona servidor y cliente sin duplicados.
+
 ## [0.2.30] — 2026-11-28
 
 ### Corregido
