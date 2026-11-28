@@ -27,6 +27,7 @@ class AdminPantallasTest extends TestCase
         $GLOBALS['convoca_as_caps'] = ['manage_options' => true];
         $GLOBALS['convoca_as_pantalla'] = 'toplevel_page_convoca-assistant';
         $GLOBALS['_assistant_options'] = [];
+        delete_transient( 'convoca_assistant_unanswered_week' );
         $GLOBALS['wpdb']->resultados = [];
         unset($GLOBALS['convoca_as_salida']);
     }

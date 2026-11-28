@@ -152,6 +152,8 @@ class Indexer {
 	 * @return array{success: bool, count?: int, size?: int, error?: string}
 	 */
 	public static function regenerate(): array {
+		$GLOBALS['convoca_assistant_dirty_al_empezar'] = (int) get_transient( 'convoca_assistant_index_dirty' );
+
 		/**
 		 * Fires before the index is regenerated.
 		 */
@@ -241,10 +243,16 @@ class Indexer {
 			wp_delete_file( $htaccess );
 		}
 
-		// Write uncompressed JSON.
+		// Escritura atómica: se escribe a un temporal en el mismo directorio y se renombra.
+		// Un lector público nunca ve un index.json a medias.
+		$tmp = $dir . 'index.json.tmp.' . getmypid();
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
-		$written_json = file_put_contents( $dir . 'index.json', $json_final );
-		if ( false === $written_json ) {
+		$written_json = file_put_contents( $tmp, $json_final );
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- mismo directorio, reemplazo atómico.
+		if ( false === $written_json || ! rename( $tmp, $dir . 'index.json' ) ) {
+			if ( file_exists( $tmp ) ) {
+				wp_delete_file( $tmp );
+			}
 			return array(
 				'success' => false,
 				'error'   => __( 'Could not write index.json.', 'convoca-assistant' ),
@@ -268,8 +276,14 @@ class Indexer {
 			);
 		}
 
-		delete_transient( 'convoca_assistant_index_dirty' );
-		delete_transient( 'convoca_assistant_index_debounce' );
+		// Si un guardado ensució el índice DURANTE la reconstrucción, su marca es más nueva
+		// que la que leímos al empezar: no se borra, para que se reconstruya otra vez.
+		$dirty_al_empezar = (int) ( $GLOBALS['convoca_assistant_dirty_al_empezar'] ?? 0 );
+		$dirty_ahora      = (int) get_transient( 'convoca_assistant_index_dirty' );
+		if ( $dirty_ahora === $dirty_al_empezar ) {
+			delete_transient( 'convoca_assistant_index_dirty' );
+			delete_transient( 'convoca_assistant_index_debounce' );
+		}
 
 		/**
 		 * Fires after the index has been regenerated.

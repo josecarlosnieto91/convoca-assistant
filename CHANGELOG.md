@@ -1,3 +1,12 @@
+## [0.2.30] — 2026-11-28
+
+### Corregido
+
+- **sin sesión PHP en consultas públicas**: el identificador anónimo se deriva de la petición y el día; el widget ya no abre una sesión por visita.
+- **escritura atómica del índice**: se escribe a un temporal y se renombra; un lector nunca ve un JSON a medias.
+- **una marca de sucio durante la reconstrucción no se pierde**: solo se limpia si la marca es la misma que al empezar.
+- **el aviso del panel no recalcula 200 búsquedas en cada pantalla**: se cachea 5 minutos y se invalida al registrar una consulta.
+
 ## [0.2.29] — 2026-11-11
 
 ### Corregido
