@@ -246,7 +246,32 @@
 			const typingMsg = this.showTyping();
 
 			const start = performance.now();
-			const { results, clusters, related } = this.chat.search(query);
+			const mode = this.config.settings?.searchMode || 'client';
+			let results, clusters, related;
+
+			if (mode === 'server' || mode === 'both') {
+				// El ajuste «Servidor»/«Ambos» llega al front y cambia el motor de verdad.
+				const respuesta = await fetch(this.config.restUrl + 'search', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': this.config.nonce },
+					body: JSON.stringify({ query }),
+				});
+				const datos = respuesta.ok ? await respuesta.json() : { results: [] };
+				const servidor = Array.isArray(datos.results) ? datos.results : [];
+				if (mode === 'server') {
+					results  = servidor;
+					clusters = [{ label: '', items: servidor }];
+					related  = [];
+				} else {
+					const local = this.chat.search(query);
+					const vistos = new Set(servidor.map(r => r.entry?.id));
+					results  = servidor.concat(local.results.filter(r => !vistos.has(r.entry?.id)));
+					clusters = local.clusters;
+					related  = local.related;
+				}
+			} else {
+				({ results, clusters, related } = this.chat.search(query));
+			}
 			const elapsed = Math.round(performance.now() - start);
 
 			if (typingMsg) typingMsg.remove();

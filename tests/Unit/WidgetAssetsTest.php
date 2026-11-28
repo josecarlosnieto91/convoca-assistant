@@ -123,6 +123,20 @@ class WidgetAssetsTest extends TestCase
 
     // ── lo que se le cuenta al JS ───────────────────────────────────────────────────
 
+    public function test_el_modo_servidor_llega_al_front_y_se_usa(): void
+    {
+        $this->ajustes(['widget_enabled' => 1, 'search_mode' => 'server']);
+
+        Widget::enqueue_assets();
+
+        $datos = $GLOBALS['convoca_as_localizados']['convocaAssistant'];
+        $this->assertSame('server', $datos['settings']['searchMode']);
+
+        $js = (string) file_get_contents(dirname(__DIR__, 2) . '/assets/js/assistant-widget.js');
+        $this->assertStringContainsString("this.config.settings?.searchMode", $js);
+        $this->assertStringContainsString("this.config.restUrl + 'search'", $js);
+    }
+
     public function test_los_valores_por_defecto_del_widget_llegan_al_js(): void
     {
         $this->ajustes(['widget_enabled' => 1]);
@@ -134,6 +148,7 @@ class WidgetAssetsTest extends TestCase
         $this->assertSame('#2563eb', $datos['settings']['primaryColor']);
         $this->assertSame('Asistente Virtual', $datos['settings']['title']);
         $this->assertSame(10, $datos['settings']['maxResults']);
+        $this->assertSame('client', $datos['settings']['searchMode'], 'el modo de búsqueda llega al front');
         $this->assertSame(600, $datos['settings']['maxAnswerLength']);
         $this->assertSame(['convoca_faq', 'convoca_kb'], $datos['settings']['priorityTypes'], 'las FAQ y la base de conocimiento mandan');
         $this->assertSame(4, $datos['settings']['weights']['title'], 'un acierto en el título pesa más que en el cuerpo');
