@@ -44,11 +44,15 @@ class IndiceSoloPublicoTest extends TestCase {
 			$codigo = (string) file_get_contents( $fichero );
 			$nombre = basename( $fichero );
 
+			// Los providers consultan por `ids_por_lotes()`, que fija `post_status => publish` en
+			// la clase base (assistant#65, #75); los que aún consultan a mano lo declaran aquí.
+			$delega = (bool) preg_match( '/->ids_por_lotes\(/', $codigo );
+
 			preg_match_all( "/'post_status'\s*=>\s*'([^']+)'/", $codigo, $estados );
 
-			$this->assertNotEmpty(
-				$estados[1],
-				sprintf( 'El provider %s no declara post_status: no se puede asegurar que el índice sea público.', $nombre )
+			$this->assertTrue(
+				$delega || ! empty( $estados[1] ),
+				sprintf( 'El provider %s no declara post_status ni usa ids_por_lotes(): no se puede asegurar que el índice sea público.', $nombre )
 			);
 
 			foreach ( $estados[1] as $estado ) {

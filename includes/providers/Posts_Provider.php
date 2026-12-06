@@ -15,6 +15,16 @@ use Convoca\Assistant\Knowledge_Provider_Interface;
 class Posts_Provider implements Knowledge_Provider_Interface {
 
 	/**
+	 * Entradas que se piden a la base en cada tanda de indexación.
+	 */
+	protected const LOTE_INDEXACION = 500;
+
+	/**
+	 * Tope de entradas que un proveedor devuelve en una pasada.
+	 */
+	protected const MAX_ENTRADAS = 20000;
+
+	/**
 	 * Get provider ID.
 	 *
 	 * @return string
@@ -57,29 +67,142 @@ class Posts_Provider implements Knowledge_Provider_Interface {
 	 * @return array<int, array<string, mixed>>
 	 */
 	public function get_entries( int $max_content = 5000 ): array {
-		$entries = array();
-		$query   = new \WP_Query(
-			array(
-				'post_type'      => 'post',
-				'post_status'    => 'publish',
-				'has_password'   => false, // No indexar contenido protegido por contraseña.
-				'posts_per_page' => -1,
-				'fields'         => 'ids',
-				'meta_query'     => self::exclusion_meta_query(),
-				'no_found_rows'  => true,
-			)
+		return $this->entradas_de_ids( $this->ids_por_lotes( 'post' ), $max_content );
+	}
+
+	/**
+	 * Recorre los identificadores de un tipo por lotes.
+	 *
+	 * `posts_per_page => -1` traía todas las entradas de golpe: en un sitio con miles de artículos
+	 * el proceso se quedaba sin memoria a mitad de la indexación (assistant#65, #75).
+	 *
+	 * @param string               $post_type Tipo de contenido.
+	 * @param array<string, mixed> $extra     Argumentos extra de la consulta.
+	 * @return array<int, int>
+	 */
+	protected function ids_por_lotes( string $post_type, array $extra = array() ): array {
+		$ids    = array();
+		$pagina = 1;
+
+		do {
+			$consulta = new \WP_Query(
+				array_merge(
+					array(
+						'post_type'      => $post_type,
+						'post_status'    => 'publish',
+						'has_password'   => false,
+						'fields'         => 'ids',
+						'posts_per_page' => self::LOTE_INDEXACION,
+						'paged'          => $pagina,
+						'no_found_rows'  => true,
+						'meta_query'     => self::exclusion_meta_query(),
+					),
+					$extra
+				)
+			);
+
+			$lote = (array) $consulta->posts;
+
+			foreach ( $lote as $id ) {
+				$ids[] = $id instanceof \WP_Post ? (int) $id->ID : (int) $id;
+			}
+
+			$completo = count( $lote ) === self::LOTE_INDEXACION;
+			$total    = count( $ids );
+			++$pagina;
+		} while ( $completo && $total < self::MAX_ENTRADAS );
+
+		return $ids;
+	}
+
+	/**
+	 * Construye las entradas de una lista de identificadores.
+	 *
+	 * @param array<int, int> $ids         Identificadores.
+	 * @param int             $max_content Longitud máxima del contenido.
+	 * @return array<int, array<string, mixed>>
+	 */
+	protected function entradas_de_ids( array $ids, int $max_content ): array {
+		$entradas = array();
+
+		foreach ( $ids as $post_id ) {
+			$post = get_post( $post_id );
+
+			if ( $post ) {
+				$entradas[] = $this->build_entry( $post, $max_content );
+			}
+		}
+
+		return $entradas;
+	}
+
+	/**
+	 * Relaciones de varias entradas en una sola pasada.
+	 *
+	 * `get_relations()` hace hasta dos `WP_Query` por entrada: con cien entradas y cinco proveedores
+	 * eran mil consultas para construir el grafo. Aquí se leen los términos de todas las entradas de
+	 * una vez y se emparejan en memoria (assistant#47).
+	 *
+	 * @param array<int, int> $ids Identificadores.
+	 * @return array<int, array<int, array{to: int, type: string, weight: float}>>
+	 */
+	public function get_relations_bulk( array $ids ): array {
+		$ids = array_values( array_filter( array_map( 'intval', $ids ) ) );
+
+		if ( empty( $ids ) ) {
+			return array();
+		}
+
+		$por_entrada = array_fill_keys( $ids, array() );
+		$terminos    = wp_get_object_terms(
+			$ids,
+			array( 'category', 'post_tag' ),
+			array( 'fields' => 'all_with_object_id' )
 		);
 
-		foreach ( $query->posts as $post_id ) {
-			$post = get_post( $post_id );
-			if ( ! $post ) {
+		if ( is_wp_error( $terminos ) || ! is_array( $terminos ) ) {
+			return $por_entrada;
+		}
+
+		$por_termino = array();
+
+		foreach ( $terminos as $termino ) {
+			if ( ! $termino instanceof \WP_Term ) {
 				continue;
 			}
 
-			$entries[] = $this->build_entry( $post, $max_content );
+			// `object_id` no es una propiedad declarada de `WP_Term`: la añade el `fields` de
+			// `all_with_object_id`, así que se lee del objeto como datos.
+			$datos  = get_object_vars( $termino );
+			$objeto = (int) ( $datos['object_id'] ?? 0 );
+
+			if ( 0 === $objeto ) {
+				continue;
+			}
+
+			$por_termino[ $termino->taxonomy . ':' . $termino->term_id ][] = $objeto;
 		}
 
-		return $entries;
+		foreach ( $por_termino as $clave => $miembros ) {
+			$es_categoria = 0 === strpos( (string) $clave, 'category:' );
+			$tipo         = $es_categoria ? 'same_category' : 'same_tag';
+			$peso         = $es_categoria ? 0.3 : 0.4;
+			$miembros     = array_values( array_unique( $miembros ) );
+
+			foreach ( $miembros as $origen ) {
+				$vecinos = array_slice( array_values( array_diff( $miembros, array( $origen ) ) ), 0, 10 );
+
+				foreach ( $vecinos as $destino ) {
+					$por_entrada[ $origen ][] = array(
+						'to'     => $destino,
+						'type'   => $tipo,
+						'weight' => $peso,
+					);
+				}
+			}
+		}
+
+		return $por_entrada;
 	}
 
 	/**

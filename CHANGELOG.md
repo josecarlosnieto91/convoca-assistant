@@ -1,3 +1,26 @@
+## [0.2.36] — 2026-12-06
+
+### Rendimiento
+
+- **La indexación va por lotes (#65, #75).** Los cinco proveedores pedían `posts_per_page => -1`:
+  con miles de artículos se llevaban la memoria por delante a mitad de la pasada. Ahora
+  `ids_por_lotes()` pide 500 de cada vez, con tope de 20.000 por proveedor.
+- **El grafo no hace una consulta por entrada (#47).** `get_relations()` lanzaba hasta dos
+  `WP_Query` por entrada; con cien entradas y cinco proveedores eran mil consultas.
+  `get_relations_bulk()` lee los términos de todas de una vez y empareja en memoria.
+- **La exportación también va por lotes (#44).** `recorrer_posts()` es un generador: no hay que
+  tener todas las FAQ y artículos en memoria para escribir el fichero.
+- **El encadenado del grafo dejó de ser cuadrático (#45).** `array_merge()` dentro del bucle
+  copiaba el array entero en cada tipo; ahora se vuelca por referencia.
+
+### Corrección
+
+- **La reconstrucción del índice usa un cerrojo de verdad (#40).** El `transient` no era atómico:
+  dos peticiones simultáneas lo leían viejo y las dos reconstruían. Ahora `add_option()` —un
+  INSERT sobre clave única— y `delete_option()` al terminar.
+- **La importación tiene tope (#43).** Cinco megas de JSON pueden describir cientos de miles de
+  FAQ; a partir de 5.000 elementos por lista se rechaza el fichero diciendo cuántos trae.
+
 ## [0.2.35] — 2026-12-06
 
 ### Privacidad y datos

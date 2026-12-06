@@ -77,15 +77,16 @@ class ExportImportTest extends TestCase
      * @param array<string, mixed> $campos  Título, contenido, extracto y estado.
      * @return object
      */
-    private function post(int $id, array $campos = []): object
+    private function post(int $id, array $campos = []): \WP_Post
     {
-        return (object) [
-            'ID' => $id,
-            'post_title' => $campos['title'] ?? 'Pregunta ' . $id,
-            'post_content' => $campos['content'] ?? 'Contenido ' . $id,
-            'post_excerpt' => $campos['excerpt'] ?? '',
-            'post_status' => $campos['status'] ?? 'publish',
-        ];
+        $post               = new \WP_Post();
+        $post->ID           = $id;
+        $post->post_title   = $campos['title'] ?? 'Pregunta ' . $id;
+        $post->post_content = $campos['content'] ?? 'Contenido ' . $id;
+        $post->post_excerpt = $campos['excerpt'] ?? '';
+        $post->post_status  = $campos['status'] ?? 'publish';
+
+        return $post;
     }
 
     // ── las guardas ───────────────────────────────────────────────────────────────────

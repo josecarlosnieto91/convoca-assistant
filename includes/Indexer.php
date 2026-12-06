@@ -22,6 +22,11 @@ class Indexer {
 // phpcs:enable Generic.Files.LineLength
 
 	/**
+	 * Cerrojo de reconstrucción del índice.
+	 */
+	private const MARCA_RECONSTRUCCION = 'convoca_assistant_index_rebuild_lock';
+
+	/**
 	 * Toma el cerrojo de escritura del índice.
 	 *
 	 * @param string $dir Directorio del índice.
@@ -172,9 +177,29 @@ class Indexer {
 			);
 		}
 
-		set_transient( 'convoca_assistant_index_last_rebuild', time(), HOUR_IN_SECONDS );
+		// La marca se escribe con `add_option()` y no con un transient: dos procesos (dos peticiones
+		// simultáneas, el cron y el panel) leían el transient a la vez, los dos lo veían viejo y los
+		// dos reconstruían. `add_option()` es un INSERT sobre clave única: solo uno gana
+		// (assistant#40).
+		if ( ! add_option( self::MARCA_RECONSTRUCCION, time(), '', false ) ) {
+			$ultima = (int) get_option( self::MARCA_RECONSTRUCCION, 0 );
 
-		$resultado = self::regenerate();
+			if ( $ultima > 0 && ( time() - $ultima ) < $suelo ) {
+				return array(
+					'success' => true,
+					'skipped' => true,
+					'message' => __( 'Ya hay una reconstrucción en marcha o reciente.', 'convoca-assistant' ),
+				);
+			}
+
+			update_option( self::MARCA_RECONSTRUCCION, time(), false );
+		}
+
+		try {
+			$resultado = self::regenerate();
+		} finally {
+			delete_option( self::MARCA_RECONSTRUCCION );
+		}
 
 		Logger::info(
 			sprintf( 'Índice reconstruido. Quién lo ensució: %s', (string) get_transient( 'convoca_assistant_index_dirty_reason' ) ),

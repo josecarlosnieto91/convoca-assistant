@@ -15,6 +15,19 @@ use Convoca\Assistant\Knowledge_Provider_Interface;
 class WooCommerce_Provider implements Knowledge_Provider_Interface {
 
 	/**
+	 * Entradas por tanda al indexar.
+	 */
+	/**
+	 * Productos por tanda al indexar.
+	 */
+	private const LOTE_INDEXACION = 500;
+
+	/**
+	 * Tope de entradas por pasada.
+	 */
+	private const MAX_ENTRADAS = 20000;
+
+	/**
 	 * Get provider ID.
 	 *
 	 * @return string
@@ -98,41 +111,21 @@ class WooCommerce_Provider implements Knowledge_Provider_Interface {
 	 * @return array<int, array<string, mixed>>
 	 */
 	public function get_entries( int $max_content = 5000 ): array {
-		$entries = array();
-		$query   = new \WP_Query(
-			array(
-				'post_type'      => 'product',
-				'post_status'    => 'publish',
-				'has_password'   => false, // No indexar contenido protegido por contraseña.
-				'tax_query'      => array( $this->ocultos_clausula() ),
-				'posts_per_page' => -1,
-				'fields'         => 'ids',
-				'meta_query'     => array(
-					'relation' => 'OR',
-					array(
-						'key'     => '_convoca_assistant_exclude',
-						'compare' => 'NOT EXISTS',
-					),
-					array(
-						'key'     => '_convoca_assistant_exclude',
-						'value'   => '0',
-						'compare' => '=',
-					),
-				),
-				'no_found_rows'  => true,
-			)
-		);
+		$ids      = $this->ids_por_lotes( array( 'tax_query' => array( $this->ocultos_clausula() ) ) );
+		$entradas = array();
 
-		foreach ( $query->posts as $post_id ) {
+		foreach ( $ids as $post_id ) {
 			$post = get_post( $post_id );
-			if ( ! $post || ! $this->es_visible( (int) $post->ID ) ) {
+
+			// Doble puerta: la cláusula filtra en la consulta y `es_visible()` lo comprueba aquí.
+			// Un producto oculto en la tienda puede ser de pruebas o estar reservado (assistant#72).
+			if ( ! $post || ! $this->es_visible( $post_id ) ) {
 				continue;
 			}
 
-			$entry = $this->build_entry( $post, $max_content );
-
-			// WooCommerce extras.
+			$entry   = $this->build_entry( $post, $max_content );
 			$product = \wc_get_product( $post_id );
+
 			if ( is_object( $product ) && method_exists( $product, 'get_price' ) && method_exists( $product, 'get_sku' ) ) {
 				// `wc_price()` devuelve `<span class="woocommerce-Price-amount">…</span>`: el
 				// índice es JSON y el buscador compara texto, así que el precio va limpio y con el
@@ -142,10 +135,10 @@ class WooCommerce_Provider implements Knowledge_Provider_Interface {
 				$entry['sku']       = $product->get_sku();
 			}
 
-			$entries[] = $entry;
+			$entradas[] = $entry;
 		}
 
-		return $entries;
+		return $entradas;
 	}
 
 	/**
@@ -242,6 +235,70 @@ class WooCommerce_Provider implements Knowledge_Provider_Interface {
 	}
 
 	/**
+	 * Recorre los identificadores de producto por lotes.
+	 *
+	 * `posts_per_page => -1` traía el catálogo entero de golpe (assistant#65, #75).
+	 *
+	 * @param array<string, mixed> $extra Argumentos extra de la consulta.
+	 * @return array<int, int>
+	 */
+	private function ids_por_lotes( array $extra = array() ): array {
+		$ids    = array();
+		$pagina = 1;
+
+		do {
+			$consulta = new \WP_Query(
+				array_merge(
+					array(
+						'post_type'      => 'product',
+						'post_status'    => 'publish',
+						'has_password'   => false,
+						'fields'         => 'ids',
+						'posts_per_page' => self::LOTE_INDEXACION,
+						'paged'          => $pagina,
+						'no_found_rows'  => true,
+						'meta_query'     => self::exclusion_meta_query(),
+					),
+					$extra
+				)
+			);
+
+			$lote = (array) $consulta->posts;
+
+			foreach ( $lote as $id ) {
+				$ids[] = $id instanceof \WP_Post ? (int) $id->ID : (int) $id;
+			}
+
+			$completo = count( $lote ) === self::LOTE_INDEXACION;
+			$total    = count( $ids );
+			++$pagina;
+		} while ( $completo && $total < self::MAX_ENTRADAS );
+
+		return $ids;
+	}
+
+	/**
+	 * Filtro de exclusión del índice.
+	 *
+	 * @return array<int|string, mixed>
+	 */
+	private static function exclusion_meta_query(): array {
+		return array(
+			'relation' => 'OR',
+			array(
+				'key'     => '_convoca_assistant_exclude',
+				'compare' => 'NOT EXISTS',
+			),
+			array(
+				'key'     => '_convoca_assistant_exclude',
+				'value'   => '0',
+				'compare' => '=',
+			),
+		);
+	}
+
+	/**
+	 *  /**
 	 * Get default weight.
 	 *
 	 * @return float

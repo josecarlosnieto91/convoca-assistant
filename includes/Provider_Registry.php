@@ -170,9 +170,19 @@ class Provider_Registry {
 		$seen      = array();
 
 		foreach ( $providers as $provider ) {
-			$entries = $provider->get_entries( 100 ); // Only need IDs.
+			$entries = $provider->get_entries( 100 ); // Solo hacen falta los ids.
+
+			// Un proveedor que sabe resolver varias entradas de una vez ahorra una consulta por
+			// entrada: cien entradas y cinco proveedores eran mil consultas (assistant#47).
+			$en_lote = method_exists( $provider, 'get_relations_bulk' )
+				? $provider->get_relations_bulk( array_column( $entries, 'id' ) )
+				: array();
+
 			foreach ( $entries as $entry ) {
-				$relations = $provider->get_relations( $entry['id'] );
+				$relations = array_key_exists( $entry['id'], $en_lote )
+					? $en_lote[ $entry['id'] ]
+					: $provider->get_relations( $entry['id'] );
+
 				foreach ( $relations as $rel ) {
 					// **Una relación mal formada no es una relación.** `get_relations()` promete
 					// `['to' => int, 'type' => string, 'weight' => float]`, pero lo implementa cada proveedor —

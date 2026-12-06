@@ -18,6 +18,21 @@ class Export_Import {
 	private const MAX_IMPORT_SIZE = 5 * 1024 * 1024;
 
 	/**
+	 * Entradas que se piden a la base en cada tanda de exportación.
+	 */
+	private const LOTE_EXPORTACION = 500;
+
+	/**
+	 * Tope de páginas al recorrer una exportación.
+	 */
+	private const MAX_PAGINAS_EXPORTACION = 200;
+
+	/**
+	 * Elementos máximos que puede traer una importación.
+	 */
+	private const MAX_IMPORT_ITEMS = 5000;
+
+	/**
 	 * Initialize admin hooks.
 	 *
 	 * @return void
@@ -266,22 +281,9 @@ class Export_Import {
 			'kb'         => array(),
 		);
 
-		// Export FAQs.
-		$faq_query = new \WP_Query(
-			array(
-				'post_type'      => 'convoca_faq',
-				'post_status'    => 'any',
-				'posts_per_page' => -1,
-			)
-		);
-
-		/**
-		 * WP_Query::$posts contiene WP_Post: el stub oficial lo declara int|WP_Post y añade null.
-		 *
-		 * @var \WP_Post[] $faqs
-		 */
-		$faqs = (array) $faq_query->posts;
-		foreach ( $faqs as $post ) {
+		// Export FAQs, por lotes: `posts_per_page => -1` cargaba todas las FAQ en memoria de golpe
+		// y en un sitio con miles de artículos se quedaba sin margen (assistant#44).
+		foreach ( self::recorrer_posts( 'convoca_faq' ) as $post ) {
 			$exclude        = (bool) get_post_meta( $post->ID, '_convoca_assistant_exclude', true );
 			$data['faqs'][] = array(
 				'title'    => $post->post_title,
@@ -293,22 +295,8 @@ class Export_Import {
 			);
 		}
 
-		// Export KB articles.
-		$kb_query = new \WP_Query(
-			array(
-				'post_type'      => 'convoca_kb',
-				'post_status'    => 'any',
-				'posts_per_page' => -1,
-			)
-		);
-
-		/**
-		 * WP_Query::$posts contiene WP_Post: el stub oficial lo declara int|WP_Post y añade null.
-		 *
-		 * @var \WP_Post[] $articulos
-		 */
-		$articulos = (array) $kb_query->posts;
-		foreach ( $articulos as $post ) {
+		// Export KB articles, por lotes (assistant#44).
+		foreach ( self::recorrer_posts( 'convoca_kb' ) as $post ) {
 			$exclude      = (bool) get_post_meta( $post->ID, '_convoca_assistant_exclude', true );
 			$data['kb'][] = array(
 				'title'    => $post->post_title,
@@ -322,6 +310,43 @@ class Export_Import {
 		}
 
 		return $data;
+	}
+
+	/**
+	 * Recorre los posts de un tipo por lotes.
+	 *
+	 * Devuelve un generador para no tener todas las entradas en memoria a la vez: la exportación se
+	 * escribe según se recorre (assistant#44).
+	 *
+	 * @param string $post_type Tipo de contenido.
+	 * @return \Generator<int, \WP_Post>
+	 */
+	private static function recorrer_posts( string $post_type ): \Generator {
+		$pagina = 1;
+
+		do {
+			$consulta = new \WP_Query(
+				array(
+					'post_type'      => $post_type,
+					'post_status'    => 'any',
+					'posts_per_page' => self::LOTE_EXPORTACION,
+					'paged'          => $pagina,
+					'fields'         => 'all',
+					'no_found_rows'  => false,
+				)
+			);
+
+			$posts = (array) $consulta->posts;
+
+			foreach ( $posts as $post ) {
+				if ( $post instanceof \WP_Post ) {
+					yield $post;
+				}
+			}
+
+			$completo = count( $posts ) === self::LOTE_EXPORTACION;
+			++$pagina;
+		} while ( $completo && $pagina <= self::MAX_PAGINAS_EXPORTACION );
 	}
 
 	/**
@@ -389,6 +414,23 @@ class Export_Import {
 	 * @return void
 	 */
 	private static function import_knowledge( array $data ): void {
+		// Un fichero de cinco megas puede describir cientos de miles de FAQ y el bucle las crea
+		// todas: sin tope, una importación se lleva por delante el tiempo de ejecución y la tabla
+		// de posts (assistant#43).
+		foreach ( array( 'faqs', 'kb' ) as $lista ) {
+			if ( isset( $data[ $lista ] ) && is_array( $data[ $lista ] ) && count( $data[ $lista ] ) > self::MAX_IMPORT_ITEMS ) {
+				self::import_error(
+					sprintf(
+						/* translators: 1: número de elementos, 2: lista, 3: tope permitido */
+						__( 'El archivo trae %1$d elementos en «%2$s» y el máximo por importación es %3$d.', 'convoca-assistant' ),
+						count( $data[ $lista ] ),
+						$lista,
+						self::MAX_IMPORT_ITEMS
+					)
+				);
+			}
+		}
+
 		// Import synonyms: por la misma limpieza que el formulario. Lo que llega en un fichero acaba
 		// en el índice público y en el JS del widget, así que no se escribe tal cual (assistant#36).
 		if ( ! empty( $data['synonyms'] ) && is_array( $data['synonyms'] ) ) {

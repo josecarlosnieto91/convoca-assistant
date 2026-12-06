@@ -1381,4 +1381,35 @@ namespace {
 		}
 	}
 
+	if ( ! function_exists( 'wp_get_object_terms' ) ) {
+		/**
+		 * Términos de varios objetos.
+		 *
+		 * @param array<int, int>|int $objetos    Objetos.
+		 * @param array<int, string>|string $taxonomias Taxonomías.
+		 * @param array<string, mixed> $args      Argumentos.
+		 * @return array<int, object>|\WP_Error
+		 */
+		function wp_get_object_terms( $objetos, $taxonomias, $args = array() ) {
+			$objetos    = (array) $objetos;
+			$taxonomias = (array) $taxonomias;
+			$mapa       = $GLOBALS['convoca_as_terminos'] ?? array();
+			$salida     = array();
+
+			foreach ( $objetos as $objeto ) {
+				foreach ( $taxonomias as $taxonomia ) {
+					foreach ( (array) ( $mapa[ $objeto ][ $taxonomia ] ?? array() ) as $term_id ) {
+						$salida[] = (object) array(
+							'term_id'   => (int) $term_id,
+							'object_id' => (int) $objeto,
+							'taxonomy'  => $taxonomia,
+						);
+					}
+				}
+			}
+
+			return $salida;
+		}
+	}
+
 }

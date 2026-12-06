@@ -85,7 +85,9 @@ class Graph_Builder {
 				continue; // Ya tiene aristas del proveedor.
 			}
 
-			$aristas = array_merge( $aristas, self::encadenar( $ids, 'same_type_' . $tipo ) );
+			// Volcado por referencia: `array_merge()` dentro del bucle copiaba el array entero en
+			// cada tipo y el coste era cuadrático con el tamaño del índice (assistant#45).
+			self::encadenar_en( $ids, 'same_type_' . $tipo, $aristas );
 		}
 
 		return $aristas;
@@ -164,13 +166,13 @@ class Graph_Builder {
 	/**
 	 * Encadena una lista de identificadores con aristas consecutivas.
 	 *
-	 * @param array<int, int> $ids  Identificadores.
-	 * @param string          $tipo Tipo de arista.
-	 * @return array<int, array<string, mixed>>
+	 * @param array<int, int>                  $ids     Identificadores.
+	 * @param string                           $tipo    Tipo de arista.
+	 * @param array<int, array<string, mixed>> $aristas Aristas, por referencia.
+	 * @return void
 	 */
-	private static function encadenar( array $ids, string $tipo ): array {
-		$aristas = array();
-		$total   = count( $ids );
+	private static function encadenar_en( array $ids, string $tipo, array &$aristas ): void {
+		$total = count( $ids );
 
 		for ( $i = 1; $i < $total; $i++ ) {
 			$aristas[] = array(
@@ -180,8 +182,6 @@ class Graph_Builder {
 				'weight' => 0.15,
 			);
 		}
-
-		return $aristas;
 	}
 
 	/**

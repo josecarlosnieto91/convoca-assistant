@@ -55,39 +55,7 @@ class Pages_Provider extends Posts_Provider {
 	 * @return array<int, array<string, mixed>>
 	 */
 	public function get_entries( int $max_content = 5000 ): array {
-		$entries = array();
-		$query   = new \WP_Query(
-			array(
-				'post_type'      => 'page',
-				'post_status'    => 'publish',
-				'has_password'   => false, // No indexar contenido protegido por contraseña.
-				'posts_per_page' => -1,
-				'fields'         => 'ids',
-				'meta_query'     => array(
-					'relation' => 'OR',
-					array(
-						'key'     => '_convoca_assistant_exclude',
-						'compare' => 'NOT EXISTS',
-					),
-					array(
-						'key'     => '_convoca_assistant_exclude',
-						'value'   => '0',
-						'compare' => '=',
-					),
-				),
-				'no_found_rows'  => true,
-			)
-		);
-
-		foreach ( $query->posts as $post_id ) {
-			$post = get_post( $post_id );
-			if ( ! $post ) {
-				continue;
-			}
-			$entries[] = $this->build_entry( $post, $max_content );
-		}
-
-		return $entries;
+		return $this->entradas_de_ids( $this->ids_por_lotes( 'page' ), $max_content );
 	}
 
 	/**
