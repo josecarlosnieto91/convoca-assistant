@@ -13,6 +13,21 @@ namespace Convoca\Assistant;
  */
 class Synonyms {
 
+	/**
+	 * Tope de términos por mapa.
+	 */
+	private const MAX_TERMINOS = 200;
+
+	/**
+	 * Tope de sinónimos por término.
+	 */
+	private const MAX_SINONIMOS = 20;
+
+	/**
+	 * Tope de longitud de cada texto.
+	 */
+	private const MAX_LONGITUD = 60;
+
 	private const SYNONYM_OPTION    = 'convoca_assistant_synonyms';
 	private const STOP_WORDS_OPTION = 'convoca_assistant_stop_words';
 
@@ -61,6 +76,75 @@ class Synonyms {
 		);
 		$all[ $term ] = array_unique( $synonyms );
 		return update_option( self::SYNONYM_OPTION, $all );
+	}
+
+	/**
+	 * Normaliza un mapa de sinónimos venido de fuera (formulario o importación).
+	 *
+	 * La importación escribía la estructura del fichero tal cual en una opción que acaba en el
+	 * índice público y en el JS del widget: anidada, enorme o con HTML (assistant#36). Aquí se
+	 * limpia igual que lo que entra por el formulario, con topes para que un fichero no hinche la
+	 * opción.
+	 *
+	 * @param array<mixed> $mapa Términos y sus sinónimos.
+	 * @return array<string, string[]> Mapa limpio.
+	 */
+	public static function normalizar( array $mapa ): array {
+		$limpio = array();
+		$pares  = 0;
+		foreach ( $mapa as $termino => $sinonimos ) {
+			if ( $pares >= self::MAX_TERMINOS ) {
+				break;
+			}
+
+			$termino = self::limpiar_texto( $termino );
+
+			if ( '' === $termino || ! is_array( $sinonimos ) ) {
+				continue;
+			}
+
+			$lista = array();
+			foreach ( $sinonimos as $sinonimo ) {
+				if ( count( $lista ) >= self::MAX_SINONIMOS ) {
+					break;
+				}
+
+				$sinonimo = self::limpiar_texto( $sinonimo );
+
+				if ( '' !== $sinonimo && $sinonimo !== $termino ) {
+					$lista[] = $sinonimo;
+				}
+			}
+
+			if ( array() !== $lista ) {
+				$limpio[ $termino ] = array_values( array_unique( $lista ) );
+				++$pares;
+			}
+		}
+
+		return $limpio;
+	}
+
+	/**
+	 * Limpia un texto de fuera: a cadena, sin etiquetas y con tope de longitud.
+	 *
+	 * @param mixed $valor Valor de fuera.
+	 * @return string
+	 */
+	private static function limpiar_texto( $valor ): string {
+		if ( ! is_string( $valor ) && ! is_int( $valor ) && ! is_float( $valor ) ) {
+			return '';
+		}
+
+		// Las etiquetas se quitan siempre, sin depender de qué traiga el entorno: el texto acaba en
+		// el JS del widget y no puede llevar HTML.
+		$texto = trim( (string) preg_replace( '/<[^>]*>/', '', (string) $valor ) );
+
+		if ( function_exists( 'sanitize_text_field' ) ) {
+			$texto = (string) sanitize_text_field( $texto );
+		}
+
+		return mb_substr( $texto, 0, self::MAX_LONGITUD );
 	}
 
 	/**

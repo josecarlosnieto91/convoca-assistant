@@ -329,9 +329,10 @@ class Export_Import {
 	 * @return void
 	 */
 	private static function import_knowledge( array $data ): void {
-		// Import synonyms.
+		// Import synonyms: por la misma limpieza que el formulario. Lo que llega en un fichero acaba
+		// en el índice público y en el JS del widget, así que no se escribe tal cual (assistant#36).
 		if ( ! empty( $data['synonyms'] ) && is_array( $data['synonyms'] ) ) {
-			update_option( 'convoca_assistant_synonyms', $data['synonyms'] );
+			update_option( 'convoca_assistant_synonyms', Synonyms::normalizar( $data['synonyms'] ) );
 		}
 
 		// Import stop words.
