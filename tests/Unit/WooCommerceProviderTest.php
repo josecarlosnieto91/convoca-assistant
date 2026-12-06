@@ -195,4 +195,34 @@ class WooCommerceProviderTest extends TestCase
 
         $this->assertSame('', $this->privado('build_entry', [$post, 5000])['thumbnail']);
     }
+
+    /**
+     * La cláusula que deja fuera los productos ocultos en la tienda.
+     *
+     * Un producto publicado con visibilidad «oculta» no se enseña en la tienda: puede ser de
+     * pruebas, retirado o reservado a un cliente. Si se indexa, el buscador lo saca (assistant#72).
+     */
+    public function test_la_clausula_excluye_lo_oculto(): void
+    {
+        $clausula = $this->privado('ocultos_clausula');
+
+        $this->assertSame('product_visibility', $clausula['taxonomy']);
+        $this->assertSame('NOT IN', $clausula['operator']);
+        $this->assertContains('exclude-from-catalog', $clausula['terms']);
+        $this->assertContains('exclude-from-search', $clausula['terms']);
+    }
+
+    /**
+     * Y se aplica en la consulta de entradas, no solo en la de relaciones.
+     */
+    public function test_las_entradas_piden_la_clausula(): void
+    {
+        $fuente = (string) file_get_contents(dirname(__DIR__, 2) . '/includes/providers/WooCommerce_Provider.php');
+
+        $pos = strpos($fuente, 'public function get_entries');
+        $bloque = substr($fuente, $pos, 900);
+
+        $this->assertStringContainsString('$this->ocultos_clausula()', $bloque, 'la consulta de entradas filtra');
+        $this->assertStringContainsString('$this->es_visible(', $bloque, 'y ninguna entra sin ser visible');
+    }
 }

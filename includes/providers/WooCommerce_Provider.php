@@ -51,6 +51,47 @@ class WooCommerce_Provider implements Knowledge_Provider_Interface {
 	}
 
 	/**
+	 * Cláusula que deja fuera los productos ocultos en la tienda.
+	 *
+	 * Un producto publicado con visibilidad «oculta» (`exclude-from-catalog` /
+	 * `exclude-from-search`) la tienda no lo muestra: puede ser de pruebas, retirado o reservado a un
+	 * cliente. Indexarlo hace que el buscador lo saque igual (auditoría 2026-12, assistant#72).
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function ocultos_clausula(): array {
+		return array(
+			'taxonomy' => 'product_visibility',
+			'field'    => 'name',
+			'terms'    => array( 'exclude-from-catalog', 'exclude-from-search' ),
+			'operator' => 'NOT IN',
+		);
+	}
+
+	/**
+	 * Si el producto se puede enseñar en la tienda.
+	 *
+	 * Segunda barrera: la consulta ya filtra, pero un plugin de terceros puede tocar la taxonomía
+	 * después, y `is_visible()` es la respuesta que da WooCommerce a «¿lo enseño?».
+	 *
+	 * @param int $product_id Producto.
+	 * @return bool
+	 */
+	private function es_visible( int $product_id ): bool {
+		if ( ! function_exists( 'wc_get_product' ) ) {
+			return true;
+		}
+
+		$producto = \wc_get_product( $product_id );
+
+		if ( ! is_object( $producto ) || ! method_exists( $producto, 'is_visible' ) ) {
+			return true;
+		}
+
+		return (bool) $producto->is_visible();
+	}
+
+	/**
 	 * Get all entries for indexing.
 	 *
 	 * @param int $max_content Maximum content length.
@@ -63,6 +104,7 @@ class WooCommerce_Provider implements Knowledge_Provider_Interface {
 				'post_type'      => 'product',
 				'post_status'    => 'publish',
 				'has_password'   => false, // No indexar contenido protegido por contraseña.
+				'tax_query'      => array( $this->ocultos_clausula() ),
 				'posts_per_page' => -1,
 				'fields'         => 'ids',
 				'meta_query'     => array(
@@ -83,7 +125,7 @@ class WooCommerce_Provider implements Knowledge_Provider_Interface {
 
 		foreach ( $query->posts as $post_id ) {
 			$post = get_post( $post_id );
-			if ( ! $post ) {
+			if ( ! $post || ! $this->es_visible( (int) $post->ID ) ) {
 				continue;
 			}
 
@@ -146,6 +188,7 @@ class WooCommerce_Provider implements Knowledge_Provider_Interface {
 							'field'    => 'term_id',
 							'terms'    => $terms,
 						),
+						$this->ocultos_clausula(),
 					),
 					'post__not_in'   => array( $entry_id ),
 					'no_found_rows'  => true,
@@ -176,6 +219,7 @@ class WooCommerce_Provider implements Knowledge_Provider_Interface {
 							'field'    => 'term_id',
 							'terms'    => $tags,
 						),
+						$this->ocultos_clausula(),
 					),
 					'post__not_in'   => array( $entry_id ),
 					'no_found_rows'  => true,
