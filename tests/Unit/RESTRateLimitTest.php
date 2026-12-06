@@ -104,7 +104,7 @@ final class RESTRateLimitTest extends TestCase {
 		$this->assertSame( '198.51.100.7', $metodo->invoke( null ) );
 
 		$_SERVER['REMOTE_ADDR'] = 'no-es-una-ip';
-		$this->assertSame( 'unknown', $metodo->invoke( null ), 'una IP inválida no cuenta' );
+		$this->assertSame( '127.0.0.1', $metodo->invoke( null ), 'una IP inválida no cuenta: se usa el local' );
 
 		unset( $_SERVER['REMOTE_ADDR'] );
 		$this->assertSame( '127.0.0.1', $metodo->invoke( null ), 'sin dato se usa el local, como WordPress' );

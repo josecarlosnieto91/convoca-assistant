@@ -81,4 +81,49 @@ class SettingsTest extends TestCase {
 		$this->assertSame( 0.45, $sanitized['weights_fuzzy'] );
 		$this->assertSame( 0.15, $sanitized['weights_exact_title'] );
 	}
+
+	/**
+	 * Un valor fuera de rango se acota, no se guarda tal cual (assistant#63).
+	 */
+	public function test_los_numeros_fuera_de_rango_se_acotan(): void {
+		$sanitized = Settings::sanitize(
+			array(
+				'search_bm25_k1'     => 1e9,
+				'search_max_results' => 0,
+				'search_threshold'   => -5,
+				'log_retention_days' => 99999,
+			)
+		);
+
+		$this->assertSame( 5.0, $sanitized['search_bm25_k1'] );
+		$this->assertSame( 1, $sanitized['search_max_results'] );
+		$this->assertSame( 0.0, $sanitized['search_threshold'] );
+		$this->assertSame( 3650, $sanitized['log_retention_days'] );
+	}
+
+	/**
+	 * Una clave que el panel no conoce no se guarda inventada (assistant#64).
+	 */
+	public function test_una_clave_desconocida_no_entra_en_los_ajustes(): void {
+		$sanitized = Settings::sanitize( array( 'clave_inventada' => 'valor' ) );
+
+		$this->assertArrayNotHasKey( 'clave_inventada', $sanitized );
+	}
+
+	/**
+	 * Un campo de texto que llega como array no vacía el ajuste en silencio (assistant#64).
+	 */
+	public function test_un_texto_que_llega_como_array_no_rompe_el_sanitize(): void {
+		$sanitized = Settings::sanitize(
+			array(
+				'widget_title'    => array( 'lista' ),
+				'contact_whatsapp' => array( 'x' ),
+				'widget_primary_color' => array( '#fff' ),
+			)
+		);
+
+		$this->assertIsString( $sanitized['widget_title'] );
+		$this->assertIsString( $sanitized['contact_whatsapp'] );
+		$this->assertIsString( $sanitized['widget_primary_color'] );
+	}
 }

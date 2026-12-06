@@ -174,10 +174,15 @@ class REST_Controller {
 			);
 		}
 
+		// El TTL se conserva al incrementar: renovarlo en cada acierto convertía el límite en una
+		// ventana deslizante que no cerraba nunca mientras llegaran peticiones (assistant#62).
 		if ( false === $window ) {
 			set_transient( $key, 1, self::RATE_LIMIT_WINDOW );
 		} else {
-			set_transient( $key, (int) $window + 1, self::RATE_LIMIT_WINDOW );
+			$expira = (int) get_option( '_transient_timeout_' . $key, 0 );
+			$quedan = $expira > 0 ? max( 1, $expira - time() ) : self::RATE_LIMIT_WINDOW;
+
+			set_transient( $key, (int) $window + 1, $quedan );
 		}
 
 		return true;
@@ -189,18 +194,140 @@ class REST_Controller {
 	 * @return string
 	 */
 	private static function get_client_ip(): string {
-		// No confiar en cabeceras forjables (X-Forwarded-For/X-Real-IP/Client-IP)
-		// salvo que haya un proxy de confianza configurado explícitamente.
-		$trusted_proxy = defined( 'CONVOCA_ASSISTANT_TRUSTED_PROXY' ) && CONVOCA_ASSISTANT_TRUSTED_PROXY;
-		if ( $trusted_proxy && ! empty( $_SERVER['HTTP_X_FORWARDED_FOR'] ) ) {
-			$ip  = sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_FORWARDED_FOR'] ) );
-			$ips = explode( ',', $ip );
-			$ip  = trim( $ips[0] );
-			return filter_var( $ip, FILTER_VALIDATE_IP ) ? $ip : 'unknown';
+		$remota = self::ip_valida( sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ?? '' ) ) );
+
+		// Cloudflare pone `CF-Connecting-IP` y no deja que el cliente la escriba... siempre que la
+		// petición venga de Cloudflare. Sin la comprobación, cualquiera podría inventarse la
+		// cabecera y rotar IPs a voluntad (assistant#62).
+		if ( null !== $remota && self::viene_de_cloudflare( $remota ) ) {
+			$cf = self::ip_valida( sanitize_text_field( wp_unslash( $_SERVER['HTTP_CF_CONNECTING_IP'] ?? '' ) ) );
+
+			if ( null !== $cf ) {
+				return $cf;
+			}
 		}
 
-		$ip = sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1' ) );
-		return filter_var( $ip, FILTER_VALIDATE_IP ) ? $ip : 'unknown';
+		// Con un proxy propio declarado, el salto que importa es el ÚLTIMO que añadió el proxy:
+		// el primero lo escribe el cliente y se lo puede inventar (assistant#62).
+		$proxy_de_confianza = defined( 'CONVOCA_ASSISTANT_TRUSTED_PROXY' ) && CONVOCA_ASSISTANT_TRUSTED_PROXY;
+
+		if ( $proxy_de_confianza && ! empty( $_SERVER['HTTP_X_FORWARDED_FOR'] ) ) {
+			$saltos = array_reverse( explode( ',', sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_FORWARDED_FOR'] ) ) ) );
+
+			foreach ( $saltos as $salto ) {
+				$ip = self::ip_valida( $salto );
+
+				if ( null !== $ip && ! self::es_ip_privada( $ip ) ) {
+					return $ip;
+				}
+			}
+		}
+
+		return $remota ?? '127.0.0.1';
+	}
+
+	/**
+	 * Devuelve la IP normalizada, o null si no es válida.
+	 *
+	 * @param string $valor Valor recibido.
+	 * @return string|null
+	 */
+	private static function ip_valida( string $valor ): ?string {
+		$ip = trim( sanitize_text_field( $valor ) );
+
+		return filter_var( $ip, FILTER_VALIDATE_IP ) ? $ip : null;
+	}
+
+	/**
+	 * ¿La IP es privada o de bucle local?
+	 *
+	 * @param string $ip IP.
+	 * @return bool
+	 */
+	private static function es_ip_privada( string $ip ): bool {
+		return false === filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE );
+	}
+
+	/**
+	 * ¿La IP pertenece a un rango de Cloudflare?
+	 *
+	 * Lista publicada por Cloudflare y estable: sin ella habría que fiarse de `CF-Connecting-IP` de
+	 * cualquiera (assistant#62).
+	 *
+	 * @param string $ip IP normalizada.
+	 * @return bool
+	 */
+	private static function viene_de_cloudflare( string $ip ): bool {
+		$rangos = array(
+			'173.245.48.0/20',
+			'103.21.244.0/22',
+			'103.22.200.0/22',
+			'103.31.4.0/22',
+			'141.101.64.0/18',
+			'108.162.192.0/18',
+			'190.93.240.0/20',
+			'188.114.96.0/20',
+			'197.234.240.0/22',
+			'198.41.128.0/17',
+			'162.158.0.0/15',
+			'104.16.0.0/13',
+			'104.24.0.0/14',
+			'172.64.0.0/13',
+			'131.0.72.0/22',
+			'2400:cb00::/32',
+			'2606:4700::/32',
+			'2803:f800::/32',
+			'2405:b500::/32',
+			'2405:8100::/32',
+			'2a06:98c0::/29',
+			'2c0f:f248::/32',
+		);
+
+		$binaria = @inet_pton( $ip ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+
+		if ( false === $binaria ) {
+			return false;
+		}
+
+		foreach ( $rangos as $rango ) {
+			[ $red, $bits ] = explode( '/', $rango );
+			$red_binaria    = @inet_pton( $red ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+
+			if ( false === $red_binaria || strlen( $red_binaria ) !== strlen( $binaria ) ) {
+				continue;
+			}
+
+			if ( self::comparte_prefijo( $binaria, $red_binaria, (int) $bits ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * ¿Dos direcciones comparten los primeros N bits?
+	 *
+	 * @param string $a    Dirección en binario.
+	 * @param string $b    Dirección en binario.
+	 * @param int    $bits Bits a comparar.
+	 * @return bool
+	 */
+	private static function comparte_prefijo( string $a, string $b, int $bits ): bool {
+		$completos = intdiv( $bits, 8 );
+		$resto     = $bits % 8;
+
+		if ( 0 !== $completos && substr( $a, 0, $completos ) !== substr( $b, 0, $completos ) ) {
+			return false;
+		}
+
+		if ( 0 === $resto ) {
+			return true;
+		}
+
+		$mascara = 0xFF << ( 8 - $resto ) & 0xFF;
+
+		return ( ord( $a[ $completos ] ) & $mascara ) === ( ord( $b[ $completos ] ) & $mascara );
 	}
 
 	/* ── Arg schemas ───────────────────────────── */
@@ -365,15 +492,18 @@ class REST_Controller {
 
 		$args = $request->get_params();
 
+		// El endpoint es público: sin acotar, cualquiera infla la tabla de estadísticas con textos de
+		// cualquier tamaño y URLs arbitrarias, y `page_url` puede llevar datos personales
+		// (assistant#61).
 		Statistics::log(
-			$args['query'] ?? '',
-			! empty( $args['response_id'] ) ? (int) $args['response_id'] : null,
+			mb_substr( sanitize_text_field( (string) ( $args['query'] ?? '' ) ), 0, 255 ),
+			! empty( $args['response_id'] ) ? absint( $args['response_id'] ) : null,
 			! empty( $args['response_found'] ),
-			(float) ( $args['score'] ?? 0.0 ),
+			max( 0.0, min( 1.0, (float) ( $args['score'] ?? 0.0 ) ) ),
 			! empty( $args['clicked'] ),
-			(int) ( $args['time_ms'] ?? 0 ),
-			$request->get_header( 'User-Agent' ) ? $request->get_header( 'User-Agent' ) : '',
-			$args['page_url'] ?? ''
+			max( 0, min( 600000, (int) ( $args['time_ms'] ?? 0 ) ) ),
+			mb_substr( sanitize_text_field( (string) ( $request->get_header( 'User-Agent' ) ? $request->get_header( 'User-Agent' ) : '' ) ), 0, 255 ),
+			mb_substr( esc_url_raw( (string) ( $args['page_url'] ?? '' ) ), 0, 500 )
 		);
 
 		return new \WP_REST_Response( array( 'logged' => true ), 200 );

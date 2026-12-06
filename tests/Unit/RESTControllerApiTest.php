@@ -222,6 +222,33 @@ class RESTControllerApiTest extends TestCase
         $this->assertSame('socios', $GLOBALS['wpdb']->inserts[0][1]['query']);
     }
 
+    public function test_el_registro_publico_acota_lo_que_guarda(): void
+    {
+        // El endpoint es público: sin acotar, cualquiera infla la tabla con textos y URLs de
+        // cualquier tamaño (assistant#61).
+        $GLOBALS['_assistant_options']['convoca_assistant_settings'] = ['log_enabled' => 1];
+
+        $request = new \WP_REST_Request(
+            [
+                'query'      => str_repeat('a', 900),
+                'score'      => 25.0,
+                'time_ms'    => 99999999,
+                'response_id' => -4,
+                'page_url'   => 'https://example.test/' . str_repeat('b', 900),
+            ],
+            ['User-Agent' => str_repeat('c', 900)]
+        );
+
+        REST_Controller::log_interaction($request);
+
+        $fila = $GLOBALS['wpdb']->inserts[0][1];
+        $this->assertLessThanOrEqual(255, mb_strlen((string) $fila['query']), 'la consulta se recorta');
+        $this->assertLessThanOrEqual(500, mb_strlen((string) $fila['page_url']), 'la URL se recorta');
+        $this->assertLessThanOrEqual(1.0, (float) $fila['score'], 'la puntuación se acota');
+        $this->assertLessThanOrEqual(600000, (int) $fila['query_time_ms'], 'el tiempo se acota');
+        $this->assertGreaterThanOrEqual(0, (int) $fila['response_id'], 'un id negativo no entra');
+    }
+
     // ── las cifras y las listas ────────────────────────────────────────────────────
 
     public function test_los_dias_se_acotan_entre_uno_y_trescientos_sesenta_y_cinco(): void

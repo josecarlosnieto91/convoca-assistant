@@ -47,6 +47,8 @@ class RESTControllerTest extends TestCase {
 		$_SERVER['REMOTE_ADDR']          = '203.0.113.7';
 		$_SERVER['HTTP_X_FORWARDED_FOR'] = '198.51.100.1, 198.51.100.2';
 
-		$this->assertSame( '198.51.100.1', $this->get_client_ip() );
+		// El ÚLTIMO salto es el que añadió el proxy de confianza; el primero lo escribe el cliente
+		// y se lo puede inventar (assistant#62).
+		$this->assertSame( '198.51.100.2', $this->get_client_ip() );
 	}
 }

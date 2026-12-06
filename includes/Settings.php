@@ -151,7 +151,7 @@ class Settings {
 				case 'search_bm25_k1':
 				case 'search_bm25_b':
 				case 'search_rerank_weight':
-					$output[ $key ] = (float) $value;
+					$output[ $key ] = self::acotar( (float) $value, $key );
 					break;
 
 				// Motor del buscador: solo dos valores válidos.
@@ -174,7 +174,7 @@ class Settings {
 				case 'answer_max_length':
 				case 'log_retention_days':
 				case 'widget_auto_open_scroll':
-					$output[ $key ] = absint( $value );
+					$output[ $key ] = (int) self::acotar( absint( $value ), $key );
 					break;
 
 				// Strings.
@@ -190,28 +190,96 @@ class Settings {
 
 				// Sanitized strings.
 				case 'widget_primary_color':
-					$color          = sanitize_hex_color( $value );
+					$color          = sanitize_hex_color( self::texto( $value ) );
 					$output[ $key ] = $color ? $color : $defaults[ $key ];
 					break;
 				case 'widget_title':
 				case 'widget_greeting':
 				case 'maintenance_message':
-					$output[ $key ] = sanitize_text_field( $value );
+					$output[ $key ] = sanitize_text_field( self::texto( $value ) );
 					break;
 				case 'contact_email':
-					$output[ $key ] = sanitize_email( $value );
+					$output[ $key ] = sanitize_email( self::texto( $value ) );
 					break;
 				case 'contact_phone':
 				case 'contact_whatsapp':
-					$output[ $key ] = sanitize_text_field( $value );
+					$output[ $key ] = sanitize_text_field( self::texto( $value ) );
 					break;
 
 				default:
-					$output[ $key ] = isset( $defaults[ $key ] ) ? $defaults[ $key ] : null;
+					// Una clave desconocida NO entra en los ajustes: antes se guardaba con `null`
+					// y el sanitize se inventaba campos que el panel no conoce (assistant#64).
 					break;
 			}
 		}
 
 		return $output;
+	}
+
+	/**
+	 * Rangos de los valores numéricos.
+	 *
+	 * Un valor extremo desde el panel rompía la búsqueda y el reranker: un `bm25_k1` de 10^9 o un
+	 * `search_max_results` de 0 no dan error, dan resultados absurdos (assistant#63).
+	 */
+	private const RANGOS = array(
+		'weight_convoca_faq'      => array( 0.0, 10.0 ),
+		'weight_convoca_kb'       => array( 0.0, 10.0 ),
+		'weight_post'             => array( 0.0, 10.0 ),
+		'weight_page'             => array( 0.0, 10.0 ),
+		'weight_product'          => array( 0.0, 10.0 ),
+		'search_fuse_threshold'   => array( 0.0, 1.0 ),
+		'search_threshold'        => array( 0.0, 1.0 ),
+		'priority_boost'          => array( 0.0, 10.0 ),
+		'direct_threshold'        => array( 0.0, 1.0 ),
+		'weights_fuzzy'           => array( 0.0, 1.0 ),
+		'weights_graph'           => array( 0.0, 1.0 ),
+		'weights_exact'           => array( 0.0, 1.0 ),
+		'weights_exact_title'     => array( 0.0, 1.0 ),
+		'search_bm25_k1'          => array( 0.0, 5.0 ),
+		'search_bm25_b'           => array( 0.0, 1.0 ),
+		'search_rerank_weight'    => array( 0.0, 1.0 ),
+		'search_fuse_distance'    => array( 0, 200 ),
+		'search_rrf_k'            => array( 1, 1000 ),
+		'search_rerank_depth'     => array( 1, 200 ),
+		'search_max_results'      => array( 1, 100 ),
+		'index_max_content'       => array( 0, 1000000 ),
+		'answer_max_length'       => array( 50, 10000 ),
+		'log_retention_days'      => array( 1, 3650 ),
+		'widget_auto_open_scroll' => array( 0, 10000 ),
+	);
+
+	/**
+	 * Acota un número a su rango, o devuelve el valor por defecto si no hay rango.
+	 *
+	 * @param float|int $valor Valor.
+	 * @param string    $clave Ajuste.
+	 * @return float|int
+	 */
+	private static function acotar( $valor, string $clave ) {
+		if ( ! isset( self::RANGOS[ $clave ] ) ) {
+			return $valor;
+		}
+
+		[ $minimo, $maximo ] = self::RANGOS[ $clave ];
+
+		return max( $minimo, min( $maximo, $valor ) );
+	}
+
+	/**
+	 * Convierte un valor del formulario en texto.
+	 *
+	 * Un `name="widget_title[]"` llega como array y `sanitize_text_field()` sobre un array devuelve
+	 * la cadena vacía: el ajuste se guardaba vacío sin decir nada (assistant#64).
+	 *
+	 * @param mixed $valor Valor.
+	 * @return string
+	 */
+	private static function texto( $valor ): string {
+		if ( is_array( $valor ) ) {
+			return '';
+		}
+
+		return (string) $valor;
 	}
 }

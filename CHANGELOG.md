@@ -1,3 +1,25 @@
+## [0.2.34] — 2026-12-06
+
+### Seguridad
+
+- **Los ajustes numéricos tienen rango (#63).** Un `search_bm25_k1` de 10⁹ o un
+  `search_max_results` a cero no dan error: dan resultados absurdos. Ahora cada número se acota
+  (`Settings::RANGOS`) antes de guardarse.
+- **Una clave desconocida ya no entra en los ajustes (#64).** El `default` guardaba `null` para
+  cualquier campo que el panel no conoce; ahora se ignora. Y un campo de texto que llega como
+  array (`widget_title[]`) ya no vacía el ajuste en silencio.
+- **El límite de peticiones no se puede eludir con cabeceras (#62).** Detrás de Cloudflare se usa
+  `CF-Connecting-IP` **solo** si la petición viene de un rango de Cloudflare; con proxy propio se
+  toma el último salto de `X-Forwarded-For`, no el primero (que lo escribe el cliente). El TTL del
+  contador ya no se renueva en cada acierto: era una ventana deslizante que no cerraba nunca.
+- **El registro público acota lo que guarda (#61).** Consulta a 255 caracteres, URL a 500 y
+  saneada, puntuación entre 0 y 1, tiempo máximo diez minutos, `response_id` sin negativos.
+
+### Pruebas
+
+316 pruebas. `SettingsTest` cubre los rangos, las claves desconocidas y los campos que llegan como
+array; `RESTControllerTest` fija que el salto de confianza es el último.
+
 ## [0.2.33] — 2026-12-06
 
 ### Seguridad
