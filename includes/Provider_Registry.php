@@ -104,7 +104,7 @@ class Provider_Registry {
 			$provider_entries = $provider->get_entries( $max_content );
 
 			foreach ( $provider_entries as $entry ) {
-				if ( isset( $id_seen[ $entry['id'] ] ) ) {
+				if ( isset( $id_seen[ $entry['id'] ] ) || ! self::entrada_publica( $entry ) ) {
 					continue;
 				}
 				$id_seen[ $entry['id'] ] = true;
@@ -113,6 +113,50 @@ class Provider_Registry {
 		}
 
 		return $entries;
+	}
+
+	/**
+	 * Si la entrada se puede publicar en un índice que se sirve sin autenticación.
+	 *
+	 * `index.json` vive en `uploads/` y el widget lo descarga sin sesión. Los proveedores piden
+	 * `post_status = publish`, pero son ocho clases distintas —y pueden ser de fuera del plugin—:
+	 * esta es la puerta única que no se puede olvidar (auditoría 2026-12, assistant#38). Un
+	 * proveedor que meta un borrador, una entrada privada o una protegida por contraseña se queda
+	 * fuera, y se deja el rastro en el log.
+	 *
+	 * @param array<string, mixed> $entry Entrada del proveedor.
+	 * @return bool
+	 */
+	private static function entrada_publica( array $entry ): bool {
+		$id = isset( $entry['id'] ) ? (int) $entry['id'] : 0;
+
+		if ( $id <= 0 ) {
+			return true; // Entradas sintéticas (sin post detrás): las decide su proveedor.
+		}
+
+		$post = get_post( $id );
+
+		if ( ! $post ) {
+			return true;
+		}
+
+		$protegida = '' !== (string) $post->post_password;
+
+		if ( 'publish' !== $post->post_status || $protegida ) {
+			\Convoca\Core\Logger::warning(
+				sprintf(
+					'Entrada #%d fuera del índice público: estado «%s»%s.',
+					$id,
+					$post->post_status,
+					$protegida ? ' y protegida por contraseña' : ''
+				),
+				'Assistant/Index'
+			);
+
+			return false;
+		}
+
+		return true;
 	}
 
 	/**

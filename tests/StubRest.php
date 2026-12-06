@@ -227,6 +227,8 @@ namespace {
 			public $post_modified = '';
 			/** @var string */
 			public $post_name = '';
+			/** @var string */
+			public $post_password = '';
 		}
 	}
 
