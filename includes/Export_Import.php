@@ -73,6 +73,73 @@ class Export_Import {
 	}
 
 	/**
+	 * Valida el fichero subido y devuelve su entrada de `$_FILES`.
+	 *
+	 * Extraído de `handle_import()`: la validación de una subida tiene sus propias ramas y metida
+	 * dentro del manejador lo dejaba por encima del umbral sin ganar nada (assistant#42).
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function validar_subida(): array {
+		// El nonce y el permiso se comprueban en `handle_import()`, antes de llegar aquí.
+		if ( empty( $_FILES['import_file'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
+			self::import_error( __( 'No se seleccionó ningún archivo.', 'convoca-assistant' ) );
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		$file = $_FILES['import_file'];
+
+		// `$_FILES` lo escribe el cliente: sin comprobar la forma, un POST con
+		// `import_file=texto` hacía que cada `$file['error']` fuese una letra y PHP 8 avisara
+		// (assistant#42).
+		if ( ! is_array( $file ) || ! isset( $file['error'], $file['size'], $file['name'], $file['tmp_name'] ) ) {
+			self::import_error( __( 'El archivo no se ha subido correctamente.', 'convoca-assistant' ) );
+		}
+
+		if ( UPLOAD_ERR_OK !== (int) $file['error'] ) {
+			self::import_error( self::upload_error_message( (int) $file['error'] ) );
+		}
+
+		if ( (int) $file['size'] > self::MAX_IMPORT_SIZE ) {
+			self::import_error(
+				sprintf(
+					/* translators: %s: max file size */
+					__( 'El archivo excede el tamaño máximo de %s.', 'convoca-assistant' ),
+					size_format( self::MAX_IMPORT_SIZE )
+				)
+			);
+		}
+
+		$ext = strtolower( pathinfo( (string) $file['name'], PATHINFO_EXTENSION ) );
+
+		if ( 'json' !== $ext ) {
+			self::import_error( __( 'Solo se permiten archivos .json.', 'convoca-assistant' ) );
+		}
+
+		self::exigir_subida_real( (string) $file['tmp_name'] );
+
+		return $file;
+	}
+
+	/**
+	 * Exige que el temporal venga de una subida HTTP de verdad.
+	 *
+	 * `is_uploaded_file()` no se puede doblar (es nativa), así que el resultado pasa por el filtro
+	 * `convoca_assistant_fichero_subido`: las pruebas lo fuerzan y la comprobación queda cubierta.
+	 *
+	 * @param string $ruta Ruta del temporal.
+	 * @return void
+	 */
+	private static function exigir_subida_real( string $ruta ): void {
+		/** This filter is documented in includes/Export_Import.php */
+		$subido = (bool) apply_filters( 'convoca_assistant_fichero_subido', is_uploaded_file( $ruta ), $ruta );
+
+		if ( ! $subido ) {
+			self::import_error( __( 'El archivo no se ha subido correctamente.', 'convoca-assistant' ) );
+		}
+	}
+
+	/**
 	 * Compone el cuerpo de la descarga y su largo.
 	 *
 	 * Una sola codificación para las dos cosas: antes el `Content-Length` salía de la versión
@@ -106,59 +173,7 @@ class Export_Import {
 
 		check_admin_referer( 'convoca_assistant_import' );
 
-		// Validate file upload.
-		if ( empty( $_FILES['import_file'] ) ) {
-			self::import_error( __( 'No se seleccionó ningún archivo.', 'convoca-assistant' ) );
-		}
-
-		$file = $_FILES['import_file']; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-
-		// `$_FILES` lo escribe el cliente: sin comprobar la forma, un POST con
-		// `import_file=texto` hacía que cada `$file['error']` fuese una letra y PHP 8 avisara
-		// (assistant#42).
-		if ( ! is_array( $file ) || ! isset( $file['error'], $file['size'], $file['name'], $file['tmp_name'] ) ) {
-			self::import_error( __( 'El archivo no se ha subido correctamente.', 'convoca-assistant' ) );
-		}
-
-		if ( UPLOAD_ERR_OK !== (int) $file['error'] ) {
-			self::import_error( self::upload_error_message( (int) $file['error'] ) );
-		}
-
-		// Validate size.
-		if ( (int) $file['size'] > self::MAX_IMPORT_SIZE ) {
-			self::import_error(
-				sprintf(
-					/* translators: %s: max file size */
-					__( 'El archivo excede el tamaño máximo de %s.', 'convoca-assistant' ),
-					size_format( self::MAX_IMPORT_SIZE )
-				)
-			);
-		}
-
-		// Validate extension.
-		$ext = strtolower( pathinfo( $file['name'], PATHINFO_EXTENSION ) );
-		if ( 'json' !== $ext ) {
-			self::import_error( __( 'Solo se permiten archivos .json.', 'convoca-assistant' ) );
-		}
-
-		// Y el temporal tiene que ser un fichero subido de verdad: leer una ruta arbitraria de
-		// `$_FILES` es leer un fichero del servidor (assistant#42). Va aquí, tras las
-		// comprobaciones baratas, para no tocar el disco si el archivo ya no vale.
-		/**
-		 * ¿El temporal vino de una subida HTTP?
-		 *
-		 * `is_uploaded_file()` es nativa y en una batería unitaria siempre dice que no, así que el
-		 * resultado pasa por un filtro: las pruebas lo fuerzan y la comprobación —que es la
-		 * buena— queda cubierta.
-		 *
-		 * @param bool   $subido Si vino de una subida.
-		 * @param string $ruta   Ruta del temporal.
-		 */
-		$subido = (bool) apply_filters( 'convoca_assistant_fichero_subido', is_uploaded_file( (string) $file['tmp_name'] ), (string) $file['tmp_name'] );
-
-		if ( ! $subido ) {
-			self::import_error( __( 'El archivo no se ha subido correctamente.', 'convoca-assistant' ) );
-		}
+		$file = self::validar_subida();
 
 		// Read and parse.
 		$content = file_get_contents( $file['tmp_name'] ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents

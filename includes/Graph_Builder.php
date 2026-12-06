@@ -29,53 +29,11 @@ class Graph_Builder {
 		do_action( 'convoca_assistant/before_graph' );
 
 		$edges = Provider_Registry::collect_relations();
-		$nodes = array();
-		$seen  = array();
+		$nodes = self::nodos_de( $edges );
 
-		// Collect unique node IDs.
-		foreach ( $edges as $edge ) {
-			$nodes[ $edge['from'] ] = true;
-			$nodes[ $edge['to'] ]   = true;
-		}
-
-		// Fallback: add edges between same-type entries from the index.
-		$index_path = Indexer::get_index_path();
-		if ( file_exists( $index_path ) ) {
-			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
-			$index_json = file_get_contents( $index_path );
-			$index_data = false === $index_json ? null : json_decode( $index_json, true );
-			$by_type    = array();
-			if ( ! empty( $index_data['entries'] ) ) {
-				foreach ( $index_data['entries'] as $entry ) {
-					if ( ! is_array( $entry ) || ! isset( $entry['id'] ) || '' === $entry['id'] ) {
-						continue; // Una entrada sin id no puede formar aristas (assistant#46).
-					}
-
-					$type               = isset( $entry['type'] ) && is_string( $entry['type'] ) ? $entry['type'] : 'unknown';
-					$by_type[ $type ][] = (int) $entry['id'];
-				}
-				foreach ( $by_type as $type => $ids ) {
-					if ( ! empty( $nodes[ $ids[0] ] ?? false ) ) {
-						continue; // Already has edges from provider.
-					}
-					$count = count( $ids );
-					for ( $i = 1; $i < $count; $i++ ) {
-						$edge_key = min( $ids[ $i - 1 ], $ids[ $i ] ) . '-' . max( $ids[ $i - 1 ], $ids[ $i ] );
-						if ( ! isset( $seen[ $edge_key ] ) ) {
-							$edges[]                 = array(
-								'from'   => $ids[ $i - 1 ],
-								'to'     => $ids[ $i ],
-								'type'   => 'same_type_' . $type,
-								'weight' => 0.15,
-							);
-							$nodes[ $ids[ $i - 1 ] ] = true;
-							$nodes[ $ids[ $i ] ]     = true;
-							$seen[ $edge_key ]       = true;
-						}
-					}
-				}
-			}
-		}
+		// Fallback: cadena entre entradas del mismo tipo (ver `aristas_por_tipo()`).
+		$edges = array_merge( $edges, self::aristas_por_tipo( $nodes ) );
+		$nodes = self::nodos_de( $edges );
 
 		/**
 		 * Filter the graph edges before serialization.
@@ -92,6 +50,138 @@ class Graph_Builder {
 		);
 
 		return $graph;
+	}
+
+	/**
+	 * Identificadores únicos que aparecen en una lista de aristas.
+	 *
+	 * @param array<int, array<string, mixed>> $edges Aristas.
+	 * @return array<int, bool>
+	 */
+	private static function nodos_de( array $edges ): array {
+		$nodos = array();
+
+		foreach ( $edges as $edge ) {
+			$nodos[ $edge['from'] ] = true;
+			$nodos[ $edge['to'] ]   = true;
+		}
+
+		return $nodos;
+	}
+
+	/**
+	 * Aristas que encadenan las entradas del mismo tipo del índice.
+	 *
+	 * Una entrada sin `id` no puede formar aristas y se descarta (assistant#46).
+	 *
+	 * @param array<int, bool> $nodes Nodos ya presentes en el grafo.
+	 * @return array<int, array<string, mixed>>
+	 */
+	private static function aristas_por_tipo( array $nodes ): array {
+		$aristas = array();
+
+		foreach ( self::entradas_por_tipo() as $tipo => $ids ) {
+			if ( ! empty( $nodes[ $ids[0] ] ?? false ) ) {
+				continue; // Ya tiene aristas del proveedor.
+			}
+
+			$aristas = array_merge( $aristas, self::encadenar( $ids, 'same_type_' . $tipo ) );
+		}
+
+		return $aristas;
+	}
+
+	/**
+	 * Identificadores del índice agrupados por tipo.
+	 *
+	 * @return array<string, array<int, int>>
+	 */
+	private static function entradas_por_tipo(): array {
+		$por_tipo = array();
+
+		foreach ( self::leer_entradas() as $entrada ) {
+			$id = self::id_de( $entrada );
+
+			if ( null !== $id ) {
+				$por_tipo[ self::tipo_de( $entrada ) ][] = $id;
+			}
+		}
+
+		return $por_tipo;
+	}
+
+	/**
+	 * Entradas del índice, o lista vacía si no hay.
+	 *
+	 * @return array<int, mixed>
+	 */
+	private static function leer_entradas(): array {
+		$ruta = Indexer::get_index_path();
+
+		if ( ! file_exists( $ruta ) ) {
+			return array();
+		}
+
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+		$json = file_get_contents( $ruta );
+		$data = false === $json ? null : json_decode( $json, true );
+
+		if ( ! is_array( $data ) || ! isset( $data['entries'] ) || ! is_array( $data['entries'] ) ) {
+			return array();
+		}
+
+		return $data['entries'];
+	}
+
+	/**
+	 * Identificador válido de una entrada del índice.
+	 *
+	 * @param mixed $entrada Entrada.
+	 * @return int|null
+	 */
+	private static function id_de( $entrada ): ?int {
+		if ( ! is_array( $entrada ) || ! isset( $entrada['id'] ) ) {
+			return null;
+		}
+
+		$id = (int) $entrada['id'];
+
+		return $id > 0 ? $id : null;
+	}
+
+	/**
+	 * Tipo de una entrada del índice.
+	 *
+	 * @param mixed $entrada Entrada.
+	 * @return string
+	 */
+	private static function tipo_de( $entrada ): string {
+		$tipo = is_array( $entrada ) && isset( $entrada['type'] ) ? $entrada['type'] : '';
+
+		return is_string( $tipo ) && '' !== $tipo ? $tipo : 'unknown';
+	}
+
+	/**
+	 * Encadena una lista de identificadores con aristas consecutivas.
+	 *
+	 * @param array<int, int> $ids  Identificadores.
+	 * @param string          $tipo Tipo de arista.
+	 * @return array<int, array<string, mixed>>
+	 */
+	private static function encadenar( array $ids, string $tipo ): array {
+		$aristas = array();
+		$total   = count( $ids );
+
+		for ( $i = 1; $i < $total; $i++ ) {
+			$aristas[] = array(
+				'from'   => $ids[ $i - 1 ],
+				'to'     => $ids[ $i ],
+				'type'   => $tipo,
+				'weight' => 0.15,
+			);
+		}
+
+		return $aristas;
 	}
 
 	/**

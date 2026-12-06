@@ -18,7 +18,9 @@
 - **El precio de WooCommerce va sin HTML (#74).** `wc_price()` devuelve un `<span>`; ahora se
   guarda el texto limpio y el importe en `price_raw` para poder ordenar.
 - **Una entrada sin `id` ya no rompe el grafo (#46).** `$entry['id']` faltante metía un `null` en
-  las aristas; se descartan las entradas sin identificador y el tipo se valida.
+  las aristas; se descartan las entradas sin identificador y el tipo se valida. El recorrido del
+  índice sale de `build()` a `aristas_por_tipo()` y compañía, que además dejan el método por
+  debajo del umbral de complejidad.
 
 ## [0.2.34] — 2026-12-06
 
