@@ -48,3 +48,14 @@ phpstan-stubs/
 wpml-config.xml
 # Política del proyecto: los .htaccess no viajan (el empaquetador ya los quita).
 .htaccess
+
+# Basura del taller que no viaja al ZIP
+.specify/
+.pre-commit-config.yaml
+.commitlintrc.json
+.quality/
+.coverage-floor
+cliff.toml
+bin/
+build/
+docs/
