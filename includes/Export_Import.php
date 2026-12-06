@@ -94,12 +94,19 @@ class Export_Import {
 
 		$file = $_FILES['import_file']; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 
-		if ( UPLOAD_ERR_OK !== $file['error'] ) {
-			self::import_error( self::upload_error_message( $file['error'] ) );
+		// `$_FILES` lo escribe el cliente: sin comprobar la forma, un POST con
+		// `import_file=texto` hacía que cada `$file['error']` fuese una letra y PHP 8 avisara
+		// (assistant#42).
+		if ( ! is_array( $file ) || ! isset( $file['error'], $file['size'], $file['name'], $file['tmp_name'] ) ) {
+			self::import_error( __( 'El archivo no se ha subido correctamente.', 'convoca-assistant' ) );
+		}
+
+		if ( UPLOAD_ERR_OK !== (int) $file['error'] ) {
+			self::import_error( self::upload_error_message( (int) $file['error'] ) );
 		}
 
 		// Validate size.
-		if ( $file['size'] > self::MAX_IMPORT_SIZE ) {
+		if ( (int) $file['size'] > self::MAX_IMPORT_SIZE ) {
 			self::import_error(
 				sprintf(
 					/* translators: %s: max file size */
@@ -113,6 +120,25 @@ class Export_Import {
 		$ext = strtolower( pathinfo( $file['name'], PATHINFO_EXTENSION ) );
 		if ( 'json' !== $ext ) {
 			self::import_error( __( 'Solo se permiten archivos .json.', 'convoca-assistant' ) );
+		}
+
+		// Y el temporal tiene que ser un fichero subido de verdad: leer una ruta arbitraria de
+		// `$_FILES` es leer un fichero del servidor (assistant#42). Va aquí, tras las
+		// comprobaciones baratas, para no tocar el disco si el archivo ya no vale.
+		/**
+		 * ¿El temporal vino de una subida HTTP?
+		 *
+		 * `is_uploaded_file()` es nativa y en una batería unitaria siempre dice que no, así que el
+		 * resultado pasa por un filtro: las pruebas lo fuerzan y la comprobación —que es la
+		 * buena— queda cubierta.
+		 *
+		 * @param bool   $subido Si vino de una subida.
+		 * @param string $ruta   Ruta del temporal.
+		 */
+		$subido = (bool) apply_filters( 'convoca_assistant_fichero_subido', is_uploaded_file( (string) $file['tmp_name'] ), (string) $file['tmp_name'] );
+
+		if ( ! $subido ) {
+			self::import_error( __( 'El archivo no se ha subido correctamente.', 'convoca-assistant' ) );
 		}
 
 		// Read and parse.

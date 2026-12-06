@@ -1,3 +1,22 @@
+## [0.2.33] — 2026-12-06
+
+### Seguridad
+
+- **La importación comprueba que el temporal es una subida real (#42).** Leer una ruta de
+  `$_FILES` sin `is_uploaded_file()` es leer un fichero del servidor; y sin comprobar la forma del
+  array, un POST con `import_file=texto` hacía que `$file['error']` fuese una letra y PHP 8
+  avisara. La comprobación va tras las validaciones baratas (tamaño y extensión), para no tocar el
+  disco si el archivo ya no vale.
+- **El temporal del índice ya no tiene nombre predecible (#39).** Era `index.json.tmp.<pid>` en
+  `uploads/`, un directorio que puede leer cualquiera: dejaba preparar un symlink antes de la
+  escritura. Ahora lleva sufijo aleatorio y las escrituras se serializan con `flock` sobre
+  `index.lock`.
+
+### Pruebas
+
+`is_uploaded_file()` no se puede sustituir con un doble (es nativa), así que la comprobación pasa
+por el filtro `convoca_assistant_fichero_subido`: las pruebas lo fuerzan y el camino queda cubierto.
+
 ## [0.2.32] — 2026-12-06
 
 ### Corregido

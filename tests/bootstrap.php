@@ -181,11 +181,16 @@ namespace {
 	}
 	if ( ! function_exists( 'apply_filters' ) ) {
 		function apply_filters( $tag, $value, ...$args ) {
+			foreach ( $GLOBALS['convoca_as_filtros'][ $tag ] ?? array() as $callback ) {
+				$value = $callback( $value, ...$args );
+			}
+
 			return $value;
 		}
 	}
 	if ( ! function_exists( 'add_filter' ) ) {
 		function add_filter( $tag, $callback, $priority = 10, $accepted_args = 1 ) {
+			$GLOBALS['convoca_as_filtros'][ $tag ][] = $callback;
 			return true;
 		}
 	}
@@ -1306,6 +1311,34 @@ namespace {
 		function load_plugin_textdomain( $dominio, $obsoleto = false, $ruta = false ) {
 			$GLOBALS['convoca_as_textdomain'][] = array( $dominio, $obsoleto, $ruta );
 			return true;
+		}
+	}
+
+	if ( ! function_exists( 'wp_generate_password' ) ) {
+		/**
+		 * Cadena aleatoria (doble determinista por llamada).
+		 *
+		 * @param int  $largo      Longitud.
+		 * @param bool $especiales Caracteres especiales.
+		 * @return string
+		 */
+		function wp_generate_password( $largo = 12, $especiales = true ) {
+			unset( $especiales );
+
+			return substr( str_repeat( bin2hex( random_bytes( 8 ) ), 4 ), 0, (int) $largo );
+		}
+	}
+	if ( ! function_exists( 'is_uploaded_file' ) ) {
+		/**
+		 * ¿El fichero vino de una subida?
+		 *
+		 * En las pruebas todo lo que exista en la ruta cuenta como subido.
+		 *
+		 * @param string $ruta Ruta.
+		 * @return bool
+		 */
+		function is_uploaded_file( $ruta ) {
+			return file_exists( (string) $ruta );
 		}
 	}
 

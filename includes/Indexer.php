@@ -22,6 +22,44 @@ class Indexer {
 // phpcs:enable Generic.Files.LineLength
 
 	/**
+	 * Toma el cerrojo de escritura del índice.
+	 *
+	 * @param string $dir Directorio del índice.
+	 * @return resource|null
+	 */
+	private static function tomar_cerrojo_escritura( string $dir ) {
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
+		$manejador = fopen( $dir . 'index.lock', 'c' );
+
+		if ( false === $manejador ) {
+			return null;
+		}
+
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_flock
+		if ( ! flock( $manejador, LOCK_EX ) ) {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+			fclose( $manejador );
+
+			return null;
+		}
+
+		return $manejador;
+	}
+
+	/**
+	 * Suelta el cerrojo de escritura.
+	 *
+	 * @param resource $manejador Manejador devuelto por `tomar_cerrojo_escritura()`.
+	 * @return void
+	 */
+	private static function soltar_cerrojo_escritura( $manejador ): void {
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_flock
+		flock( $manejador, LOCK_UN );
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+		fclose( $manejador );
+	}
+
+	/**
 	 * Current index schema version. Bump to force full rebuild.
 	 */
 	private const INDEX_SCHEMA_VERSION = 1;
@@ -245,14 +283,36 @@ class Indexer {
 
 		// Escritura atómica: se escribe a un temporal en el mismo directorio y se renombra.
 		// Un lector público nunca ve un index.json a medias.
-		$tmp = $dir . 'index.json.tmp.' . getmypid();
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
-		$written_json = file_put_contents( $tmp, $json_final );
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- mismo directorio, reemplazo atómico.
-		if ( false === $written_json || ! rename( $tmp, $dir . 'index.json' ) ) {
+		//
+		// El temporal lleva un sufijo aleatorio, no el pid: `uploads/` es un directorio que puede
+		// leer cualquiera, y un nombre adivinable dejaba preparar un symlink antes de la escritura
+		// (assistant#39). Las escrituras se serializan con un cerrojo sobre un fichero aparte.
+		$cerrojo = self::tomar_cerrojo_escritura( $dir );
+
+		if ( null === $cerrojo ) {
+			return array(
+				'success' => false,
+				'error'   => __( 'Could not lock index.json for writing.', 'convoca-assistant' ),
+			);
+		}
+
+		$tmp = $dir . 'index.json.tmp.' . wp_generate_password( 16, false );
+
+		try {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+			$escritos = file_put_contents( $tmp, $json_final );
+			$bytes    = false === $escritos ? 0 : (int) $escritos;
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- mismo directorio, reemplazo atómico.
+			$movido = false !== $escritos && rename( $tmp, $dir . 'index.json' );
+		} finally {
 			if ( file_exists( $tmp ) ) {
 				wp_delete_file( $tmp );
 			}
+
+			self::soltar_cerrojo_escritura( $cerrojo );
+		}
+
+		if ( ! $movido ) {
 			return array(
 				'success' => false,
 				'error'   => __( 'Could not write index.json.', 'convoca-assistant' ),
@@ -296,7 +356,7 @@ class Indexer {
 			sprintf(
 				'Index regenerated: %d entries, %s.',
 				count( $entries ),
-				size_format( $written_json ) ? size_format( $written_json ) : $written_json . ' bytes'
+				$bytes > 0 ? size_format( $bytes ) : $bytes . ' bytes'
 			),
 			'convoca-assistant'
 		);
@@ -304,7 +364,7 @@ class Indexer {
 		return array(
 			'success' => true,
 			'count'   => count( $entries ),
-			'size'    => $written_json,
+			'size'    => $bytes,
 		);
 	}
 

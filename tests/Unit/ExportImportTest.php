@@ -23,6 +23,12 @@ class ExportImportTest extends TestCase
 {
     protected function setUp(): void
     {
+        // `is_uploaded_file()` es nativa y en CLI siempre dice que no: se fuerza por el filtro que
+        // el plugin expone para eso.
+        $GLOBALS['convoca_as_filtros']['convoca_assistant_fichero_subido'] = [
+            static fn( $subido, $ruta ) => file_exists( (string) $ruta ),
+        ];
+
         $GLOBALS['convoca_as_caps'] = ['manage_options' => true];
         $GLOBALS['convoca_as_nonce'] = true;
         $GLOBALS['convoca_as_posts'] = [];
@@ -126,7 +132,7 @@ class ExportImportTest extends TestCase
 
     public function test_un_archivo_que_no_es_json_se_rechaza(): void
     {
-        $ruta = tempnam(sys_get_temp_dir(), 'convoca') . '.txt';
+        $ruta = tempnam(sys_get_temp_dir(), 'convoca');
         file_put_contents($ruta, '{"_meta":{"type":"knowledge"}}');
         $_FILES = [
             'import_file' => [
@@ -148,7 +154,7 @@ class ExportImportTest extends TestCase
 
     public function test_un_archivo_vacio_se_rechaza(): void
     {
-        $ruta = tempnam(sys_get_temp_dir(), 'convoca') . '.json';
+        $ruta = tempnam(sys_get_temp_dir(), 'convoca');
         file_put_contents($ruta, '');
         $_FILES = [
             'import_file' => [
@@ -170,7 +176,7 @@ class ExportImportTest extends TestCase
 
     public function test_un_json_sin_metadatos_no_se_acepta(): void
     {
-        $ruta = tempnam(sys_get_temp_dir(), 'convoca') . '.json';
+        $ruta = tempnam(sys_get_temp_dir(), 'convoca');
         file_put_contents($ruta, '{"faqs":[]}');
         $_FILES = [
             'import_file' => [
@@ -192,7 +198,7 @@ class ExportImportTest extends TestCase
 
     public function test_un_tipo_de_importacion_inventado_se_rechaza(): void
     {
-        $ruta = tempnam(sys_get_temp_dir(), 'convoca') . '.json';
+        $ruta = tempnam(sys_get_temp_dir(), 'convoca');
         file_put_contents($ruta, '{"_meta":{"type":"inventado"}}');
         $_FILES = [
             'import_file' => [
