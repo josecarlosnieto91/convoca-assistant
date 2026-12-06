@@ -56,21 +56,40 @@ class Export_Import {
 
 		$filename = sprintf(
 			'convoca-assistant-%s-%s.json',
-			$type,
+			sanitize_file_name( $type ),
 			gmdate( 'Y-m-d' )
 		);
+
+		$respuesta = self::cuerpo_y_largo( $data );
 
 		nocache_headers();
 		header( 'Content-Type: application/json; charset=utf-8' );
 		header( 'Content-Disposition: attachment; filename="' . $filename . '"' );
-		$json_data = wp_json_encode( $data );
-		$length    = $json_data ? strlen( $json_data ) : 0;
-
-		header( 'Content-Length: ' . $length );
+		header( 'Content-Length: ' . $respuesta['largo'] );
 
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		echo $json_data ? wp_json_encode( $data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE ) : '';
+		echo $respuesta['cuerpo'];
 		exit;
+	}
+
+	/**
+	 * Compone el cuerpo de la descarga y su largo.
+	 *
+	 * Una sola codificación para las dos cosas: antes el `Content-Length` salía de la versión
+	 * compacta y el cuerpo de la versión con sangrado, así que el navegador truncaba la descarga y
+	 * el backup quedaba en un JSON inválido sin que nadie se enterara (assistant#41).
+	 *
+	 * @param array<string, mixed> $datos Datos a exportar.
+	 * @return array{cuerpo: string, largo: int}
+	 */
+	public static function cuerpo_y_largo( array $datos ): array {
+		$codificado = wp_json_encode( $datos, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE );
+		$cuerpo     = false === $codificado ? '' : (string) $codificado;
+
+		return array(
+			'cuerpo' => $cuerpo,
+			'largo'  => strlen( $cuerpo ),
+		);
 	}
 
 	/* ── Import ─────────────────────────────────── */

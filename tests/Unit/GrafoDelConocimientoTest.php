@@ -23,6 +23,7 @@
 namespace Convoca\Assistant\Tests;
 
 use Convoca\Assistant\Graph_Builder;
+use Convoca\Assistant\Indexer;
 use Convoca\Assistant\Provider_Registry;
 use PHPUnit\Framework\TestCase;
 
@@ -222,5 +223,47 @@ class GrafoDelConocimientoTest extends TestCase {
 		$this->assertContains( 'manual', $tipos, 'la arista del proveedor está' );
 		$this->assertNotContains( 'same_type_convoca_faq', $tipos, 'no se añade la cadena: el tipo ya estaba enlazado' );
 		$this->assertCount( 1, $grafo['edges'] );
+	}
+
+	/**
+	 * Una entrada sin `id` no rompe el grafo ni forma aristas (assistant#46).
+	 */
+	public function test_una_entrada_sin_id_no_rompe_el_grafo(): void {
+		$ruta = self::FICHERO_INDICE;
+		$previo = file_exists( $ruta ) ? (string) file_get_contents( $ruta ) : null;
+
+		$GLOBALS['_assistant_relations'] = array();
+
+		file_put_contents(
+			$ruta,
+			(string) wp_json_encode(
+				array(
+					'entries' => array(
+						array( 'type' => 'post' ),
+						array( 'id' => 11, 'type' => 'post' ),
+						array( 'id' => 12, 'type' => 'post' ),
+						array( 'id' => 13, 'type' => '' ),
+					),
+				)
+			)
+		);
+
+		try {
+			$grafo = Graph_Builder::build();
+
+			$this->assertIsArray( $grafo['edges'] );
+			$pares = array_map(
+				static fn( $e ) => array( $e['from'], $e['to'] ),
+				array_filter( $grafo['edges'], static fn( $e ) => 0 === strpos( (string) $e['type'], 'same_type_' ) )
+			);
+			$this->assertContains( array( 11, 12 ), $pares, 'las entradas con id sí se encadenan' );
+			$this->assertNotContains( 0, array_merge( ...$pares ), 'una entrada sin id no entra' );
+		} finally {
+			if ( null === $previo ) {
+				@unlink( $ruta );
+			} else {
+				file_put_contents( $ruta, $previo );
+			}
+		}
 	}
 }

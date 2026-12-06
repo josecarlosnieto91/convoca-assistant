@@ -1,3 +1,25 @@
+## [0.2.35] — 2026-12-06
+
+### Privacidad y datos
+
+- **El índice se construye como visitante anónimo (#73).** Al regenerar desde el panel, el usuario
+  era el admin y `the_content`/`get_the_excerpt` aplicaban los filtros de membresía: contenido
+  restringido acababa en un índice que sirve cualquiera. Ahora se indexa con
+  `wp_set_current_user( 0 )` y se restaura el usuario al salir. El título pasa por
+  `wp_strip_all_tags()`.
+- **La descarga de la copia ya no se trunca (#41).** El `Content-Length` se calculaba sobre la
+  codificación compacta y el cuerpo iba con sangrado: el navegador cortaba el fichero y el backup
+  quedaba en un JSON inválido sin avisar. Una sola codificación para las dos cosas.
+
+### Corrección
+
+- **El recuento de entradas usa el mismo filtro que la indexación (#76).** `get_entry_count()` no
+  aplicaba la exclusión por `_convoca_assistant_exclude`: el admin veía 349 donde había 340.
+- **El precio de WooCommerce va sin HTML (#74).** `wc_price()` devuelve un `<span>`; ahora se
+  guarda el texto limpio y el importe en `price_raw` para poder ordenar.
+- **Una entrada sin `id` ya no rompe el grafo (#46).** `$entry['id']` faltante metía un `null` en
+  las aristas; se descartan las entradas sin identificador y el tipo se valida.
+
 ## [0.2.34] — 2026-12-06
 
 ### Seguridad

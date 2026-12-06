@@ -65,18 +65,7 @@ class Posts_Provider implements Knowledge_Provider_Interface {
 				'has_password'   => false, // No indexar contenido protegido por contraseña.
 				'posts_per_page' => -1,
 				'fields'         => 'ids',
-				'meta_query'     => array(
-					'relation' => 'OR',
-					array(
-						'key'     => '_convoca_assistant_exclude',
-						'compare' => 'NOT EXISTS',
-					),
-					array(
-						'key'     => '_convoca_assistant_exclude',
-						'value'   => '0',
-						'compare' => '=',
-					),
-				),
+				'meta_query'     => self::exclusion_meta_query(),
 				'no_found_rows'  => true,
 			)
 		);
@@ -107,6 +96,9 @@ class Posts_Provider implements Knowledge_Provider_Interface {
 				'posts_per_page' => 1,
 				'fields'         => 'ids',
 				'no_found_rows'  => false,
+				// El mismo filtro que `get_entries()`: si no, el recuento que ve el admin
+				// incluye las entradas excluidas y no cuadra con lo indexado (assistant#76).
+				'meta_query'     => self::exclusion_meta_query(),
 			)
 		);
 		return (int) $query->found_posts;
@@ -196,6 +188,29 @@ class Posts_Provider implements Knowledge_Provider_Interface {
 	}
 
 	/**
+	 * Filtro de exclusión del índice.
+	 *
+	 * Una entrada con `_convoca_assistant_exclude` a `1` no se indexa; el recuento tiene que usar
+	 * exactamente el mismo filtro (assistant#76).
+	 *
+	 * @return array<int|string, mixed>
+	 */
+	protected static function exclusion_meta_query(): array {
+		return array(
+			'relation' => 'OR',
+			array(
+				'key'     => '_convoca_assistant_exclude',
+				'compare' => 'NOT EXISTS',
+			),
+			array(
+				'key'     => '_convoca_assistant_exclude',
+				'value'   => '0',
+				'compare' => '=',
+			),
+		);
+	}
+
+	/**
 	 * Build a single index entry from a post.
 	 *
 	 * @param \WP_Post $post        Post object.
@@ -203,16 +218,34 @@ class Posts_Provider implements Knowledge_Provider_Interface {
 	 * @return array<string, mixed>
 	 */
 	protected function build_entry( \WP_Post $post, int $max_content ): array {
-		$raw     = get_the_content( null, false, $post );
-		$content = self::clean_content( $raw ?? '' );
-		$content = mb_substr( $content, 0, $max_content );
+		// El contenido se lee con el usuario actual: si el admin regenera el índice desde el panel,
+		// `the_content` aplica los filtros de membresía/rol y el texto restringido acaba en un
+		// índice que es público. Se indexa como visitante anónimo y se devuelve el usuario al
+		// terminar (assistant#73).
+		$usuario_previo = get_current_user_id();
+
+		if ( 0 !== $usuario_previo ) {
+			wp_set_current_user( 0 );
+		}
+
+		try {
+			$raw      = get_the_content( null, false, $post );
+			$content  = self::clean_content( $raw ?? '' );
+			$content  = mb_substr( $content, 0, $max_content );
+			$extracto = $post->post_excerpt ? (string) $post->post_excerpt : (string) get_the_excerpt( $post );
+		} finally {
+			if ( 0 !== $usuario_previo ) {
+				wp_set_current_user( $usuario_previo );
+			}
+		}
 
 		return array(
 			'id'         => $post->ID,
 			'type'       => $post->post_type,
-			'title'      => $post->post_title,
+			// El título también puede llevar marcado del editor.
+			'title'      => trim( wp_strip_all_tags( (string) $post->post_title ) ),
 			'content'    => $content,
-			'excerpt'    => self::clean_content( (string) get_the_excerpt( $post ) ),
+			'excerpt'    => self::clean_content( $extracto ),
 			'url'        => get_permalink( $post ),
 			'thumbnail'  => get_the_post_thumbnail_url( $post, 'thumbnail' ) ? get_the_post_thumbnail_url( $post, 'thumbnail' ) : '',
 			'categories' => self::get_term_names( $post->ID, 'category' ),

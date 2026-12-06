@@ -60,4 +60,25 @@ class PostsProviderTest extends TestCase {
 		$this->assertTrue( $provider->is_available() );
 		$this->assertSame( 'post', $provider->get_id() );
 	}
+
+	/**
+	 * El índice se construye como visitante anónimo y devuelve el usuario al terminar (assistant#73).
+	 */
+	public function test_se_indexa_como_anonimo_y_se_restaura_el_usuario(): void {
+		$GLOBALS['convoca_as_usuario'] = 7;
+
+		$provider = new Posts_Provider();
+		$metodo   = new \ReflectionMethod( Posts_Provider::class, 'build_entry' );
+
+		$post            = new \WP_Post();
+		$post->ID        = 501;
+		$post->post_type = 'post';
+		$post->post_title = '<b>Un título</b> con <em>marcado</em>';
+		$post->post_excerpt = '';
+
+		$entrada = $metodo->invoke( $provider, $post, 200 );
+
+		$this->assertSame( 7, $GLOBALS['convoca_as_usuario'], 'se devuelve el usuario al salir' );
+		$this->assertSame( 'Un título con marcado', $entrada['title'], 'el título va sin etiquetas' );
+	}
 }

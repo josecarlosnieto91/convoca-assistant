@@ -134,8 +134,12 @@ class WooCommerce_Provider implements Knowledge_Provider_Interface {
 			// WooCommerce extras.
 			$product = \wc_get_product( $post_id );
 			if ( is_object( $product ) && method_exists( $product, 'get_price' ) && method_exists( $product, 'get_sku' ) ) {
-				$entry['price'] = \wc_price( $product->get_price() );
-				$entry['sku']   = $product->get_sku();
+				// `wc_price()` devuelve `<span class="woocommerce-Price-amount">…</span>`: el
+				// índice es JSON y el buscador compara texto, así que el precio va limpio y con el
+				// importe numérico aparte para poder ordenar (assistant#74).
+				$entry['price']     = wp_strip_all_tags( (string) \wc_price( $product->get_price() ) );
+				$entry['price_raw'] = (float) $product->get_price();
+				$entry['sku']       = $product->get_sku();
 			}
 
 			$entries[] = $entry;

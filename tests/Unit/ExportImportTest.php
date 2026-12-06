@@ -355,4 +355,26 @@ class ExportImportTest extends TestCase
         $this->assertArrayHasKey('admin_post_convoca_assistant_export', $ganchos);
         $this->assertArrayHasKey('admin_post_convoca_assistant_import', $ganchos);
     }
+
+    /**
+     * El cuerpo y su largo salen de UNA sola codificación (assistant#41).
+     *
+     * El fallo era calcular el `Content-Length` sobre la versión compacta y enviar la versión con
+     * sangrado: el navegador truncaba la descarga y el backup quedaba en JSON inválido. Se prueba la
+     * función que compone la respuesta, que es donde ocurría.
+     */
+    public function test_el_largo_corresponde_al_cuerpo_que_se_envia(): void
+    {
+        $datos = [
+            'version' => '0.2.34',
+            'contenido' => ['acentos: ñ á é í ó ú', 'comillas "y" barras \\'],
+        ];
+
+        $respuesta = Export_Import::cuerpo_y_largo($datos);
+
+        $this->assertSame(strlen($respuesta['cuerpo']), $respuesta['largo'], 'el largo es el del cuerpo real');
+        $this->assertNotFalse(json_decode($respuesta['cuerpo'], true), 'el cuerpo es JSON válido');
+        $this->assertStringContainsString("
+", $respuesta['cuerpo'], 'va con sangrado, como antes');
+    }
 }

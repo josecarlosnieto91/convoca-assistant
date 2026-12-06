@@ -1342,4 +1342,43 @@ namespace {
 		}
 	}
 
+	if ( ! function_exists( 'get_current_user_id' ) ) {
+		/**
+		 * Usuario actual del arnés.
+		 *
+		 * @return int
+		 */
+		function get_current_user_id() {
+			return (int) ( $GLOBALS['convoca_as_usuario'] ?? 0 );
+		}
+	}
+	if ( ! function_exists( 'wp_set_current_user' ) ) {
+		/**
+		 * Cambia el usuario actual del arnés.
+		 *
+		 * @param int $id Usuario.
+		 * @return bool
+		 */
+		function wp_set_current_user( $id ) {
+			$GLOBALS['convoca_as_usuario'] = (int) $id;
+
+			return true;
+		}
+	}
+	if ( ! function_exists( 'wp_strip_all_tags' ) ) {
+		/**
+		 * Quita etiquetas y normaliza espacios.
+		 *
+		 * @param string $texto Texto.
+		 * @param bool   $saltos Conservar saltos.
+		 * @return string
+		 */
+		function wp_strip_all_tags( $texto, $saltos = false ) {
+			$limpio = preg_replace( '@<(script|style)[^>]*?>.*?</\\1>@si', '', (string) $texto );
+			$limpio = strip_tags( (string) $limpio );
+
+			return $saltos ? trim( $limpio ) : trim( preg_replace( '/[\r\n\t ]+/', ' ', $limpio ) );
+		}
+	}
+
 }

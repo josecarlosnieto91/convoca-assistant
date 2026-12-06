@@ -47,8 +47,12 @@ class Graph_Builder {
 			$by_type    = array();
 			if ( ! empty( $index_data['entries'] ) ) {
 				foreach ( $index_data['entries'] as $entry ) {
-					$type               = $entry['type'] ?? 'unknown';
-					$by_type[ $type ][] = $entry['id'];
+					if ( ! is_array( $entry ) || ! isset( $entry['id'] ) || '' === $entry['id'] ) {
+						continue; // Una entrada sin id no puede formar aristas (assistant#46).
+					}
+
+					$type               = isset( $entry['type'] ) && is_string( $entry['type'] ) ? $entry['type'] : 'unknown';
+					$by_type[ $type ][] = (int) $entry['id'];
 				}
 				foreach ( $by_type as $type => $ids ) {
 					if ( ! empty( $nodes[ $ids[0] ] ?? false ) ) {
