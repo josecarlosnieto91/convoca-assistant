@@ -20,6 +20,40 @@ class Searcher {
 	private const SCORE_THRESHOLD = 0.10;
 
 	/**
+	 * Tope de términos de una consulta.
+	 */
+	private const MAX_TOKENS = 10;
+
+	/**
+	 * Tope de longitud de la consulta, en caracteres.
+	 */
+	private const MAX_LONGITUD_CONSULTA = 200;
+
+	/**
+	 * Índice ya decodificado en esta petición.
+	 *
+	 * @var array<string, mixed>|null
+	 */
+	private static ?array $indice_en_memoria = null;
+
+	/**
+	 * Huella del fichero del que salió el índice en memoria.
+	 *
+	 * @var string
+	 */
+	private static string $indice_huella = '';
+
+	/**
+	 * Olvida el índice cacheado (lo usan las pruebas y el regenerador).
+	 *
+	 * @return void
+	 */
+	public static function olvidar_indice(): void {
+		self::$indice_en_memoria = null;
+		self::$indice_huella     = '';
+	}
+
+	/**
 	 * El umbral de puntuación que tiene configurado el sitio, en un solo sitio.
 	 *
 	 * El widget, la búsqueda por REST y la pantalla de «Sin respuesta» tienen que usar **el mismo**: si la
@@ -42,6 +76,12 @@ class Searcher {
 	 * @return array<int, array<string, mixed>>
 	 */
 	public static function search( string $query, int $max_results = 10, float $threshold = 0.35 ): array {
+		// La consulta llega de la calle: un texto de miles de caracteres se convierte en cientos de
+		// tokens y multiplica el trabajo por entrada (auditoría 2026-12, assistant#59).
+		if ( mb_strlen( $query ) > self::MAX_LONGITUD_CONSULTA ) {
+			$query = mb_substr( $query, 0, self::MAX_LONGITUD_CONSULTA );
+		}
+
 		/**
 		 * Fires before a search is executed.
 		 *
@@ -640,7 +680,10 @@ class Searcher {
 				return strlen( $w ) > 1 && ! in_array( $w, $stop_words, true );
 			}
 		);
-		return array_values( $words );
+		// Tope de términos: el coste del ranking es entradas × tokens, y por encima de diez el
+		// resultado ya no mejora (assistant#59). Se corta después de quitar las vacías, que si no
+		// ocuparían sitio sin aportar.
+		return array_slice( array_values( $words ), 0, self::MAX_TOKENS );
 	}
 
 	/**
@@ -675,13 +718,29 @@ class Searcher {
 	 * @return array<string, mixed>|null
 	 */
 	private static function load_index(): ?array {
+		// Una lectura por petición: el widget puede pedir varias búsquedas seguidas y decodificar
+		// el índice entero en cada una era el coste que se podía provocar desde fuera (assistant#59).
 		$dir  = CONVOCA_ASSISTANT_INDEX_DIR;
 		$file = $dir . 'index.json';
+
+		// Se cachea con la huella del fichero: si el índice se regenera a mitad de petición, manda
+		// el nuevo. Si el fichero desaparece, vale el que ya está en memoria.
+		$existe = file_exists( $file );
+		$huella = $existe ? $file . '|' . (string) filemtime( $file ) . '|' . (string) filesize( $file ) : '';
+
+		if ( null !== self::$indice_en_memoria ) {
+			if ( ! $existe || self::$indice_huella === $huella ) {
+				return self::$indice_en_memoria;
+			}
+		}
 
 		if ( file_exists( $file ) ) {
 			$data = file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 			if ( $data ) {
-				return json_decode( $data, true );
+				self::$indice_en_memoria = json_decode( $data, true );
+				self::$indice_huella     = $huella;
+
+				return self::$indice_en_memoria;
 			}
 		}
 
@@ -692,7 +751,10 @@ class Searcher {
 			if ( $data ) {
 				$decompressed = gzdecode( $data );
 				if ( $decompressed ) {
-					return json_decode( $decompressed, true );
+					self::$indice_en_memoria = json_decode( $decompressed, true );
+					self::$indice_huella     = $huella;
+
+					return self::$indice_en_memoria;
 				}
 			}
 		}
