@@ -191,6 +191,22 @@ class StatisticsTest extends TestCase
         $this->assertSame(1, Statistics::unanswered_this_week(), 'el aviso cuenta las filas que la pantalla enseña');
     }
 
+    /**
+     * El resultado se recorta al límite pedido, aunque la consulta traiga un margen (assistant#60).
+     */
+    public function test_no_devuelve_mas_filas_que_el_limite_pedido(): void
+    {
+        $GLOBALS['wpdb']->resultados = [[
+            ['query' => '', 'count' => 9, 'last_seen' => '2026-10-01 10:00:00'],
+            ['query' => '', 'count' => 7, 'last_seen' => '2026-10-01 10:00:00'],
+            ['query' => '', 'count' => 5, 'last_seen' => '2026-10-01 10:00:00'],
+            ['query' => '', 'count' => 3, 'last_seen' => '2026-10-01 10:00:00'],
+        ]];
+
+        $this->assertCount(2, Statistics::get_unanswered(2));
+        $this->assertCount(0, Statistics::get_unanswered(0), 'un límite de cero no devuelve nada');
+    }
+
     // ── limpieza ────────────────────────────────────────────────────────────────────
 
     public function test_la_limpieza_usa_la_retencion_configurada(): void

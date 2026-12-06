@@ -268,6 +268,11 @@ class Statistics {
 			$desde = $wpdb->prepare( 'AND created_at >= %s', gmdate( 'Y-m-d H:i:s', time() - $segundos ) );
 		}
 
+		// El LIMIT se aplica ANTES de descartar las consultas que ya tienen respuesta, así que se pide
+		// un margen y se recorta después: antes se devolvían menos filas de las pedidas
+		// (assistant#60). El índice NO se relee por fila: `Searcher` lo cachea por petición (#59).
+		$margen = min( 500, max( $limit * 4, $limit ) );
+
 		$filas = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT query, COUNT(*) as count, MAX(created_at) as last_seen
@@ -276,13 +281,13 @@ class Statistics {
 					. 'GROUP BY query
 				ORDER BY count DESC
 				LIMIT %d',
-				$limit
+				$margen
 			),
 			ARRAY_A
 		);
 
 		// Y de lo registrado, solo lo que SIGUE sin respuesta: lo que ya se contesta no es un pendiente.
-		return array_values(
+		$pendientes = array_values(
 			array_filter(
 				(array) $filas,
 				static function ( $fila ) {
@@ -290,6 +295,8 @@ class Statistics {
 				}
 			)
 		);
+
+		return array_slice( $pendientes, 0, max( 0, $limit ) );
 	}
 
 	/**

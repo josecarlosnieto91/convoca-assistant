@@ -1,3 +1,12 @@
+## [0.2.32] — 2026-12-06
+
+### Corregido
+
+- **«Sin respuesta» ya no devuelve menos filas de las pedidas (#60).** La consulta pide un margen
+  (4× el límite, tope 500) y recorta después de descartar las que ya tienen respuesta; antes el
+  `LIMIT` se aplicaba antes del filtro. El índice no se relee por fila: `Searcher` lo cachea por
+  petición desde #59.
+
 ## [0.2.31] — 2026-11-28
 
 ### Corregido
