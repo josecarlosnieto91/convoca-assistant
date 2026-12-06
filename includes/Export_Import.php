@@ -284,6 +284,45 @@ class Export_Import {
 	/* ── Data importers ─────────────────────────── */
 
 	/**
+	 * Texto de una entrada importada, o cadena vacía si no lo es.
+	 *
+	 * Un fichero de importación no es de fiar: `title` como array llega a `wp_insert_post()` y acaba
+	 * como «Array» en la portada, `content` como objeto revienta el filtro de bloques
+	 * (auditoría 2026-12, assistant#37).
+	 *
+	 * @param mixed $valor Valor del fichero.
+	 * @return string
+	 */
+	private static function texto_de_importacion( $valor ): string {
+		if ( is_string( $valor ) ) {
+			return $valor;
+		}
+
+		if ( is_int( $valor ) || is_float( $valor ) ) {
+			return (string) $valor;
+		}
+
+		return '';
+	}
+
+	/**
+	 * Estado válido para una entrada importada.
+	 *
+	 * Lista blanca y `draft` por defecto: un fichero sin estado no puede publicar nada solo. Antes
+	 * el defecto era `publish`, y un borrador exportado volvía publicado (assistant#37).
+	 *
+	 * @param mixed $estado Estado del fichero.
+	 * @return string
+	 */
+	private static function estado_de_importacion( $estado ): string {
+		$permitidos = array( 'draft', 'pending', 'publish', 'private' );
+		$estado     = is_string( $estado ) ? strtolower( trim( $estado ) ) : '';
+
+		return in_array( $estado, $permitidos, true ) ? $estado : 'draft';
+	}
+
+
+	/**
 	 * Import knowledge from JSON data.
 	 *
 	 * @param array<string, mixed> $data Structured import data.
@@ -303,16 +342,19 @@ class Export_Import {
 		// Import FAQs.
 		if ( ! empty( $data['faqs'] ) && is_array( $data['faqs'] ) ) {
 			foreach ( $data['faqs'] as $faq ) {
-				if ( empty( $faq['title'] ) ) {
+				$titulo = self::texto_de_importacion( $faq['title'] ?? '' );
+
+				if ( '' === $titulo ) {
 					continue;
 				}
+
 				$post_id = wp_insert_post(
 					array(
 						'post_type'    => 'convoca_faq',
-						'post_title'   => $faq['title'],
-						'post_content' => $faq['content'] ?? '',
-						'post_excerpt' => $faq['excerpt'] ?? '',
-						'post_status'  => $faq['status'] ?? 'publish',
+						'post_title'   => $titulo,
+						'post_content' => self::texto_de_importacion( $faq['content'] ?? '' ),
+						'post_excerpt' => self::texto_de_importacion( $faq['excerpt'] ?? '' ),
+						'post_status'  => self::estado_de_importacion( $faq['status'] ?? '' ),
 					)
 				);
 
@@ -333,16 +375,19 @@ class Export_Import {
 		// Import KB articles.
 		if ( ! empty( $data['kb'] ) && is_array( $data['kb'] ) ) {
 			foreach ( $data['kb'] as $article ) {
-				if ( empty( $article['title'] ) ) {
+				$titulo = self::texto_de_importacion( $article['title'] ?? '' );
+
+				if ( '' === $titulo ) {
 					continue;
 				}
+
 				$post_id = wp_insert_post(
 					array(
 						'post_type'    => 'convoca_kb',
-						'post_title'   => $article['title'],
-						'post_content' => $article['content'] ?? '',
-						'post_excerpt' => $article['excerpt'] ?? '',
-						'post_status'  => $article['status'] ?? 'publish',
+						'post_title'   => $titulo,
+						'post_content' => self::texto_de_importacion( $article['content'] ?? '' ),
+						'post_excerpt' => self::texto_de_importacion( $article['excerpt'] ?? '' ),
+						'post_status'  => self::estado_de_importacion( $article['status'] ?? '' ),
 					)
 				);
 
