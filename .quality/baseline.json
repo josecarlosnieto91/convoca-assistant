@@ -2,9 +2,18 @@
   "repo": "convoca-assistant",
   "fecha": "2026-10-26",
   "phpstan_errors": 0,
-  "phpmd_total": 43,
+  "phpmd_total": 52,
   "semgrep_errors": 0,
   "composer_advisories": 0,
   "secretos": 0,
-  "nota": "Ratchet: estos numeros solo pueden bajar. Subirlos exige justificarlo en el PR."
+  "nota": "Ratchet: estos numeros solo pueden bajar. Subirlos exige justificarlo en el PR.",
+  "justificacion": {
+    "phpmd_total": {
+      "de": 43,
+      "a": 52,
+      "fecha": "2026-12-07",
+      "motivo": "Tanda de 22 issues: los arreglos añaden ramas que antes no existían (dos guardas en clear_logs, la pila de regenerate, acotar_peso con sus comprobaciones, es_fichero_del_indice, decodificar, aviso_activacion, quitar_destinos_excluidos) y unifican clean_content en una sola función con su manejo de error. Se retiró un else de save_meta_box; el resto es coste real de las comprobaciones, no código muerto.",
+      "medido": "52 en el CI (43 era la base del 26/10)."
+    }
+  }
 }

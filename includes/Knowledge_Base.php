@@ -523,6 +523,8 @@ class Knowledge_Base {
 				update_post_meta( $post_id, '_convoca_assistant_weight', $weight );
 			}
 		} else {
+			// Aquí **sí** se borra: el meta box se envió (el nonce lo garantiza) y el campo vacío
+			// significa «sin peso propio». El caso de REST y el editor rápido no llega hasta aquí.
 			delete_post_meta( $post_id, '_convoca_assistant_weight' );
 		}
 
@@ -532,9 +534,7 @@ class Knowledge_Base {
 		// cadena vacía: existía la meta y no casaba con la condición de exclusión, así que la entrada
 		// excluida o no según por dónde se mirara. Borrar la meta es la única forma de decir «no excluida»
 		// sin ambigüedad.
-		$exclude = ! empty( $_POST['convoca_assistant_exclude'] );
-
-		if ( $exclude ) {
+		if ( ! empty( $_POST['convoca_assistant_exclude'] ) ) {
 			update_post_meta( $post_id, '_convoca_assistant_exclude', 1 );
 		} else {
 			delete_post_meta( $post_id, '_convoca_assistant_exclude' );
