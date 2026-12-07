@@ -59,6 +59,11 @@
 
 ### Pruebas
 
+- **El informe del arnés de calidad ya no ensucia `make test`.** Más de cien líneas de tablas salían en
+  cada ejecución y enterraban los fallos de las demás pruebas: un `Failed asserting that false is true`
+  perdido entre el ranking de «cuota» y el de «taller». Ahora se pinta solo con `make test-bench` (o
+  `CONVOCA_BENCH_VERBOSE=1`), y el JSON con el resultado completo se escribe siempre.
+
 331 pruebas, 1139 aserciones. Dieciséis casos nuevos; cuatro muerden al reponer su defecto.
 
 ## [0.2.36] — 2026-12-06
