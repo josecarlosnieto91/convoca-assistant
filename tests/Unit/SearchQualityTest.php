@@ -29,6 +29,36 @@ class SearchQualityTest extends TestCase {
 	private const FICHERO_SET    = self::FIXTURES . 'eval-queries.json';
 	private const FICHERO_SALIDA = self::FIXTURES . 'search-quality-server.json';
 
+	/**
+	 * Escribe el informe del arnés en STDERR, solo si se pide.
+	 *
+	 * Estas tablas son largas —más de cien líneas por ejecución— y salían en cada `make test`: un fallo
+	 * de otra prueba quedaba enterrado entre el ranking de «cuota» y el de «taller». Ahora el informe se
+	 * ve con `make test-bench` (o `CONVOCA_BENCH_VERBOSE=1`), y el resultado completo sigue yendo siempre
+	 * al JSON de abajo.
+	 *
+	 * @param array<int, string> $lineas Líneas del informe.
+	 * @return void
+	 */
+	private function volcar( array $lineas ): void {
+		if ( ! self::verboso() ) {
+			return;
+		}
+
+		fwrite( STDERR, implode( "\n", $lineas ) . "\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- STDERR de la consola de pruebas.
+	}
+
+	/**
+	 * ¿Se ha pedido el informe con detalle?
+	 *
+	 * @return bool
+	 */
+	private static function verboso(): bool {
+		$valor = getenv( 'CONVOCA_BENCH_VERBOSE' );
+
+		return is_string( $valor ) && '' !== $valor && '0' !== $valor;
+	}
+
 	/** Configuración REAL de Ejemplo (convoca_assistant_settings, 27/09/2026). */
 	private const AJUSTES = array(
 		'search_threshold'     => 0.1,
@@ -210,7 +240,7 @@ class SearchQualityTest extends TestCase {
 			$resumen['ndcg5'],
 			$resumen['consultas']
 		);
-		fwrite( STDERR, implode( "\n", $lineas ) . "\n" );
+		$this->volcar( $lineas );
 
 		file_put_contents(
 			self::FICHERO_SALIDA,
@@ -351,7 +381,7 @@ class SearchQualityTest extends TestCase {
 		// valida. El número y el objetivo siguen a la vista; lo que se quita es la palabra, que se leía como
 		// una puerta que no existe. Si este criterio pasa a ser de aceptación, aquí va un `assertTrue`.
 		$lineas[] = sprintf( '  FASE 1 (Recall@1 relativo): %s el criterio de la fase (>= +10%%) · se documenta y no se despliega', $cumple ? 'alcanza' : 'no alcanza' );
-		fwrite( STDERR, implode( "\n", $lineas ) . "\n" );
+		$this->volcar( $lineas );
 
 		// Lo que la suite tiene que VALIDAR, no sólo imprimir (issue #9): mientras la fase no alcance su
 		// criterio, la mejora no puede viajar encendida. El motor de fusión entra por `search_engine`, así
@@ -546,7 +576,7 @@ class SearchQualityTest extends TestCase {
 			'  FASE 2 (nDCG@5): %s el objetivo de la fase (+0,05) · la p95 de producción queda pendiente (necesita tráfico real)',
 			$cumple ? 'alcanza' : 'no alcanza'
 		);
-		fwrite( STDERR, implode( "\n", $lineas ) . "\n" );
+		$this->volcar( $lineas );
 
 		// Igual que la fase 1 (issue #9): la medida no basta, hay que validar la decisión. Mientras el
 		// reranker no alcance su criterio no puede estar encendido en el sitio.
