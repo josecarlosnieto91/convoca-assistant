@@ -169,10 +169,10 @@ class RESTControllerApiTest extends TestCase
         $this->assertSame('public, max-age=300', $resultado->get_headers()['Cache-Control'], 'sin caché cada visita del front pide el índice entero');
         $this->assertSame('*', $resultado->get_headers()['Access-Control-Allow-Origin']);
 
-        // El cuerpo viaja crudo (assistant#71): ya no se decodifica el JSON para que WordPress lo vuelva
-        // a serializar. La respuesta lleva el tamaño y el filtro que escribe los bytes tal cual.
-        $this->assertNull($resultado->get_data(), 'sin array que reserializar');
-        $this->assertSame((string) filesize($this->indice), $resultado->get_headers()['Content-Length']);
+        // El cuerpo vuelve como array y WordPress lo serializa (assistant#71): servir los bytes crudos
+        // con `rest_pre_serve_request` dejaba la respuesta con `Content-Length` y **cero bytes**, que es
+        // peor que el coste que ahorra. Lo que evita la amplificación es el límite de peticiones.
+        $this->assertArrayHasKey('entries', $resultado->get_data());
     }
 
     // ── la búsqueda ────────────────────────────────────────────────────────────────

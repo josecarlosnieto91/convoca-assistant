@@ -1,3 +1,18 @@
+## [0.2.38] — 2026-12-07
+
+### Corrección
+
+- **Se revierte el servido crudo del índice (#71).** En 0.2.37 el endpoint devolvía los bytes del
+  `index.json` sin pasar por `json_encode`, para ahorrarse la decodificación. En la demo devolvía
+  **200 con `Content-Length: 48200` y el cuerpo vacío**: un cliente que se fía de la cabecera se queda
+  esperando. No lo cazó ninguna prueba local porque el cuerpo no se comprueba desde el cliente.
+  Vuelve a devolverse el array y a serializar WordPress; lo que de verdad evita la amplificación es el
+  límite de 30 peticiones por minuto, que se queda.
+
+### Pruebas
+
+331 pruebas, 1138 aserciones.
+
 ## [0.2.37] — 2026-12-07
 
 ### Seguridad

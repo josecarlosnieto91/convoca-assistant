@@ -443,13 +443,6 @@ class REST_Controller {
 			);
 		}
 
-		// Solo se comprueba que el JSON es válido; **no** se devuelve decodificado (assistant#71).
-		//
-		// Antes se hacía `json_decode()` y WordPress volvía a serializar el array: dos pasadas completas
-		// sobre un fichero de varios megas, en un GET público sin límite de peticiones. Un cliente podía
-		// pedirlo en bucle y tener la CPU del servidor decodificando el mismo fichero.
-		//
-		// Ahora se sirven los bytes tal cual, con el contenido ya validado: cero JSON de más.
 		$decodificado = json_decode( $data, true );
 
 		if ( JSON_ERROR_NONE !== json_last_error() || ! is_array( $decodificado ) ) {
@@ -462,33 +455,14 @@ class REST_Controller {
 			);
 		}
 
-		// El cuerpo se escribe crudo: `WP_REST_Response` volvería a serializar el array.
-		$response = new \WP_REST_Response( null, 200 );
-		$response->header( 'Content-Length', (string) strlen( $data ) );
-
-		$servir_crudo = static function ( $servido, $resultado ) use ( $response, $data ) {
-			if ( $resultado !== $response ) {
-				return $servido;
-			}
-
-			// El contenido viene de un fichero propio y ya se validó como JSON.
-			echo $data; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON de un fichero propio, validado arriba.
-
-			return true;
-		};
-
-		\add_filter( 'rest_pre_serve_request', $servir_crudo, 10, 2 );
-
-		// Se retira en cuanto sirva: el filtro es de la petición, no del proceso.
-		\add_filter(
-			'rest_post_dispatch',
-			static function ( $respuesta ) use ( $servir_crudo ) {
-				\remove_filter( 'rest_pre_serve_request', $servir_crudo, 10 );
-				return $respuesta;
-			},
-			10,
-			1
-		);
+		// Se devuelve el array y WordPress lo serializa (assistant#71).
+		//
+		// Aquí probé a servir los bytes tal cual con `rest_pre_serve_request` para evitar el
+		// `json_decode` + `json_encode`, y **el cuerpo salía vacío**: la respuesta llevaba su
+		// `Content-Length` y ningún byte detrás, que es peor que el coste que ahorraba — un cliente que
+		// se fía de la cabecera se queda esperando. Se descarta: 48 KB de índice se decodifican en
+		// décimas de milisegundo, y lo que de verdad evitaba la amplificación es el límite de abajo.
+		$response = new \WP_REST_Response( $decodificado, 200 );
 		$response->header( 'Content-Type', 'application/json; charset=utf-8' );
 		$response->header( 'Cache-Control', 'public, max-age=300' );
 		// El origen abierto es deliberado: este endpoint sirve el índice de conocimiento, que solo
@@ -496,6 +470,7 @@ class REST_Controller {
 		// no lleva cookies ni datos de usuario, y así el widget puede consumirlo desde cualquier sitio.
 		// Si algún día el índice incluyera contenido privado, esto pasa a ser una fuga: el test
 		// `IndiceSoloPublicoTest` vigila la premisa.
+		$response->header( 'Access-Control-Allow-Origin', '*' );
 		$response->header( 'Access-Control-Allow-Origin', '*' );
 
 		return $response;
