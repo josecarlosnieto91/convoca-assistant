@@ -154,7 +154,25 @@ class Bm25 {
 	 * @return array<string, mixed>
 	 */
 	private static function corpus_stats( array $index_data ): array {
-		$key = (string) ( $index_data['hash'] ?? '' ) . '|' . count( $index_data['entries'] ?? array() );
+		// La clave lleva el hash del índice; si no lo trae, se calcula sobre el contenido (assistant#57).
+		// Antes, sin `hash`, quedaba `''|N`: dos índices distintos con el mismo número de entradas
+		// compartían estadísticas dentro de la misma petición y el segundo se puntuaba con el corpus del
+		// primero. Solo pasaba con índices sin hash —los de las pruebas y los de terceros—, que es
+		// justo cuando nadie lo mira.
+		$hash = (string) ( $index_data['hash'] ?? '' );
+
+		if ( '' === $hash ) {
+			$serializado = wp_json_encode( $index_data );
+
+			if ( false === $serializado ) {
+				// Respaldo para un índice con datos que JSON no sabe representar.
+				$serializado = serialize( $index_data ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- solo para el hash.
+			}
+
+			$hash = md5( (string) $serializado );
+		}
+
+		$key = $hash . '|' . count( $index_data['entries'] ?? array() );
 		if ( null !== self::$stats && self::$stats_key === $key ) {
 			return self::$stats;
 		}
@@ -257,7 +275,11 @@ class Bm25 {
 		$tokens = array();
 		foreach ( $parts as $part ) {
 			$part = trim( (string) $part );
-			if ( strlen( $part ) < 3 ) {
+
+			// Caracteres, no bytes (assistant#56). En UTF-8, «sé» son tres bytes y pasaba el filtro de
+			// tres; «ñu» también. El cliente mide caracteres, así que el índice y el buscador no hablaban
+			// del mismo término y el ranking se sesgaba.
+			if ( mb_strlen( $part, 'UTF-8' ) < 3 ) {
 				continue;
 			}
 			$tokens[] = $part;

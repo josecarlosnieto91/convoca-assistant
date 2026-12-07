@@ -166,9 +166,13 @@ class RESTControllerApiTest extends TestCase
 
         $this->assertInstanceOf(\WP_REST_Response::class, $resultado);
         $this->assertSame(200, $resultado->get_status());
-        $this->assertArrayHasKey('entries', $resultado->get_data());
         $this->assertSame('public, max-age=300', $resultado->get_headers()['Cache-Control'], 'sin caché cada visita del front pide el índice entero');
         $this->assertSame('*', $resultado->get_headers()['Access-Control-Allow-Origin']);
+
+        // El cuerpo viaja crudo (assistant#71): ya no se decodifica el JSON para que WordPress lo vuelva
+        // a serializar. La respuesta lleva el tamaño y el filtro que escribe los bytes tal cual.
+        $this->assertNull($resultado->get_data(), 'sin array que reserializar');
+        $this->assertSame((string) filesize($this->indice), $resultado->get_headers()['Content-Length']);
     }
 
     // ── la búsqueda ────────────────────────────────────────────────────────────────
@@ -267,10 +271,42 @@ class RESTControllerApiTest extends TestCase
 
     public function test_borrar_el_registro_vacia_la_tabla(): void
     {
-        $resultado = REST_Controller::clear_logs(new \WP_REST_Request());
+        // Con nonce propio y confirmación (assistant#67): el de `wp_rest` lo pone WordPress para
+        // cualquier ruta y no distingue un borrado de un guardado cualquiera.
+        $peticion = new \WP_REST_Request(
+            ['confirm' => true],
+            ['X-Convoca-Assistant-Nonce' => wp_create_nonce('convoca_assistant_clear_logs')]
+        );
+
+        $resultado = REST_Controller::clear_logs($peticion);
 
         $this->assertTrue($resultado->get_data()['success']);
         $this->assertStringContainsString('TRUNCATE TABLE', $GLOBALS['wpdb']->consultas[0]);
         $this->assertStringContainsString('convoca_assistant_log', $GLOBALS['wpdb']->consultas[0]);
+    }
+
+    public function test_borrar_el_registro_sin_nonce_propio_no_toca_la_tabla(): void
+    {
+        $peticion = new \WP_REST_Request(['confirm' => true]);
+
+        $resultado = REST_Controller::clear_logs($peticion);
+
+        $this->assertInstanceOf(\WP_Error::class, $resultado);
+        $this->assertSame('convoca_assistant_nonce', $resultado->get_error_code());
+        $this->assertSame([], $GLOBALS['wpdb']->consultas, 'sin nonce no se ejecuta nada');
+    }
+
+    public function test_borrar_el_registro_sin_confirmar_no_toca_la_tabla(): void
+    {
+        $peticion = new \WP_REST_Request(
+            [],
+            ['X-Convoca-Assistant-Nonce' => wp_create_nonce('convoca_assistant_clear_logs')]
+        );
+
+        $resultado = REST_Controller::clear_logs($peticion);
+
+        $this->assertInstanceOf(\WP_Error::class, $resultado);
+        $this->assertSame('convoca_assistant_confirm', $resultado->get_error_code());
+        $this->assertSame([], $GLOBALS['wpdb']->consultas);
     }
 }

@@ -713,6 +713,41 @@ class Searcher {
 	/* ── Index loading ──────────────────────────── */
 
 	/**
+	 * Decodifica el índice y comprueba que es un objeto JSON.
+	 *
+	 * `json_decode( '42', true )` devuelve `42`, y con el tipo de retorno `?array` eso es un `TypeError`,
+	 * no un `null` (assistant#70). Un fichero corrupto tiene que dejar la búsqueda vacía **con un aviso en
+	 * el registro**, no tumbar la petición ni pasar desapercibido.
+	 *
+	 * @param string $json     Contenido.
+	 * @param string $fichero  Nombre del fichero, para el registro.
+	 * @return array<string, mixed>|null
+	 */
+	private static function decodificar( string $json, string $fichero ): ?array {
+		$datos = json_decode( $json, true );
+
+		if ( JSON_ERROR_NONE !== json_last_error() ) {
+			\Convoca\Core\Logger::warning(
+				'El índice no es JSON válido (' . $fichero . '): ' . json_last_error_msg(),
+				'Assistant/Searcher'
+			);
+
+			return null;
+		}
+
+		if ( ! is_array( $datos ) ) {
+			\Convoca\Core\Logger::warning(
+				'El índice no es un objeto JSON, es ' . gettype( $datos ) . ' (' . $fichero . ').',
+				'Assistant/Searcher'
+			);
+
+			return null;
+		}
+
+		return $datos;
+	}
+
+	/**
 	 * Load the knowledge index from disk.
 	 *
 	 * @return array<string, mixed>|null
@@ -736,11 +771,20 @@ class Searcher {
 
 		if ( file_exists( $file ) ) {
 			$data = file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
-			if ( $data ) {
-				self::$indice_en_memoria = json_decode( $data, true );
-				self::$indice_huella     = $huella;
 
-				return self::$indice_en_memoria;
+			if ( false === $data || '' === $data ) {
+				// Antes se caía al GZIP sin decir nada (assistant#70): un `index.json` vacío o ilegible
+				// dejaba la búsqueda respondiendo en vacío y nadie se enteraba.
+				\Convoca\Core\Logger::warning( 'No se pudo leer index.json; se intenta el GZIP.', 'Assistant/Searcher' );
+			} else {
+				$decodificado = self::decodificar( $data, 'index.json' );
+
+				if ( null !== $decodificado ) {
+					self::$indice_en_memoria = $decodificado;
+					self::$indice_huella     = $huella;
+
+					return self::$indice_en_memoria;
+				}
 			}
 		}
 
@@ -748,13 +792,23 @@ class Searcher {
 		$gz_file = $dir . 'index.json.gz';
 		if ( file_exists( $gz_file ) ) {
 			$data = file_get_contents( $gz_file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
-			if ( $data ) {
-				$decompressed = gzdecode( $data );
-				if ( $decompressed ) {
-					self::$indice_en_memoria = json_decode( $decompressed, true );
-					self::$indice_huella     = $huella;
 
-					return self::$indice_en_memoria;
+			if ( false === $data || '' === $data ) {
+				\Convoca\Core\Logger::warning( 'No se pudo leer index.json.gz.', 'Assistant/Searcher' );
+			} else {
+				$decompressed = gzdecode( $data );
+
+				if ( false === $decompressed ) {
+					\Convoca\Core\Logger::warning( 'index.json.gz no se pudo descomprimir.', 'Assistant/Searcher' );
+				} else {
+					$decodificado = self::decodificar( $decompressed, 'index.json.gz' );
+
+					if ( null !== $decodificado ) {
+						self::$indice_en_memoria = $decodificado;
+						self::$indice_huella     = $huella;
+
+						return self::$indice_en_memoria;
+					}
 				}
 			}
 		}

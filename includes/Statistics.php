@@ -73,12 +73,19 @@ class Statistics {
 
 		global $wpdb;
 
+		// La columna se llama `user_agent_hash` y ahora lo cumple siempre (assistant#66). Antes, con el
+		// registro «no anónimo», guardaba el User-Agent **tal cual**: una cadena que puede traer datos
+		// personales y sin tope de longitud. Y un SHA-256 pelado se revierte con un diccionario de
+		// navegadores; las sales del sitio lo evitan.
 		$ua_hash = '';
-		if ( ! empty( $user_agent ) && ! empty( $settings['log_anonymous'] ) ) {
-			$ua_hash = hash( 'sha256', $user_agent );
-		} elseif ( ! empty( $user_agent ) ) {
-			$ua_hash = $user_agent;
+
+		if ( ! empty( $user_agent ) ) {
+			$ua_hash = wp_hash( substr( $user_agent, 0, 512 ) );
 		}
+
+		// `log_anonymous` ya no cambia lo que se guarda: siempre va el hash. La opción sigue mandando en
+		// el resto (la IP no se guarda nunca).
+		unset( $settings );
 
 		$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
 			self::table(),
@@ -212,7 +219,6 @@ class Statistics {
 	}
 
 	/**
-	/**
 	 * Cuántas consultas distintas se quedaron sin respuesta en los últimos 7 días.
 	 *
 	 * Es lo que enseña el aviso del panel: un número que se puede arreglar, con enlace a la pantalla donde
@@ -333,6 +339,10 @@ class Statistics {
 		$ip = (string) wp_unslash( $_SERVER['REMOTE_ADDR'] ?? '' );
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- solo se usa para hash.
 		$ua = (string) wp_unslash( $_SERVER['HTTP_USER_AGENT'] ?? '' );
-		return substr( hash( 'sha256', $ip . '|' . $ua . '|' . gmdate( 'Y-m-d' ) ), 0, 32 );
+
+		// Con sal del sitio (assistant#66): un SHA-256 de una IPv4 se revierte probando los 4.300
+		// millones de direcciones, y con ellas el User-Agent, en una tarde. `wp_hash()` usa
+		// `AUTH_SALT`, que no está en la base de datos.
+		return substr( wp_hash( $ip . '|' . substr( $ua, 0, 512 ) . '|' . gmdate( 'Y-m-d' ) ), 0, 32 );
 	}
 }

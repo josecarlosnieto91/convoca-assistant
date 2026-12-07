@@ -125,7 +125,14 @@
 
 		try {
 			const res = await fetch(admin.restUrl + 'clear-logs', {
-				method: 'POST', headers: { 'X-WP-Nonce': admin.nonce },
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json',
+					'X-WP-Nonce': admin.nonce,
+					// Nonce propio de la acción de borrado (assistant#67).
+					'X-Convoca-Assistant-Nonce': admin.clearNonce,
+				},
+				body: JSON.stringify({ confirm: true }),
 			});
 			const data = await res.json();
 

@@ -283,6 +283,11 @@ class WooCommerce_Provider implements Knowledge_Provider_Interface {
 	 * @return array<int|string, mixed>
 	 */
 	private static function exclusion_meta_query(): array {
+		// Excluida = la meta vale `1`, y nada más (assistant#77). Antes valía con «no existe o vale 0», así
+		// que un `''` o un `false` guardado por otro código excluía la entrada **sin avisar**: existía la
+		// meta y no casaba con el `= '0'`.
+		//
+		// El guardado deja solo `1` o nada, pero la consulta aguanta los valores viejos.
 		return array(
 			'relation' => 'OR',
 			array(
@@ -291,8 +296,8 @@ class WooCommerce_Provider implements Knowledge_Provider_Interface {
 			),
 			array(
 				'key'     => '_convoca_assistant_exclude',
-				'value'   => '0',
-				'compare' => '=',
+				'value'   => '1',
+				'compare' => '!=',
 			),
 		);
 	}
@@ -352,13 +357,9 @@ class WooCommerce_Provider implements Knowledge_Provider_Interface {
 	 * @return string
 	 */
 	private function clean_content( string $raw ): string {
-		$text = (string) preg_replace( '/<!--\s*wp:.*?-->/s', '', $raw );
-		$text = (string) preg_replace( '/<!--\s*\/wp:.*?-->/s', '', $text );
-		$text = strip_shortcodes( $text ?? '' );
-		$text = wp_strip_all_tags( $text ?? '' );
-		$text = html_entity_decode( $text, ENT_QUOTES, 'UTF-8' );
-		$text = (string) preg_replace( '/\s+/u', ' ', $text );
-		return trim( $text ?? '' );
+		// Delegado en la del proveedor de entradas (assistant#79): había dos copias de esto, y los
+		// defectos de una no se arreglaban en la otra.
+		return Posts_Provider::clean_content( $raw );
 	}
 
 	/**
@@ -399,7 +400,9 @@ class WooCommerce_Provider implements Knowledge_Provider_Interface {
 	 * @return float
 	 */
 	private function get_effective_weight( int $post_id ): float {
-		$individual = get_post_meta( $post_id, '_convoca_assistant_weight', true );
-		return ! empty( $individual ) ? (float) $individual : 0.8;
+		// Delegado (assistant#79): aquí había una segunda implementación con el `0.8` fijo en vez del
+		// peso por defecto configurado, así que cambiar el peso de los productos en Ajustes no servía de
+		// nada. Y `0` se perdía por `empty()`.
+		return \Convoca\Assistant\Knowledge_Base::get_effective_weight( $post_id, 'product' );
 	}
 }

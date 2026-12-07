@@ -210,7 +210,48 @@ class Provider_Registry {
 			}
 		}
 
-		return $edges;
+		// Una relación puede apuntar a una entrada **excluida** (assistant#78): no está en el índice, nadie
+		// la encuentra buscando y el grafo la devolvía como «relacionada», con lo que el buscador ofrecía un
+		// enlace a contenido que el admin quiso fuera.
+		//
+		// No se puede filtrar por «está en `$entries`»: `get_entries(100)` trae cien, no el índice entero,
+		// y se perderían aristas legítimas. Se mira la meta de exclusión, con **una** lectura en bloque.
+		return self::quitar_destinos_excluidos( $edges );
+	}
+
+	/**
+	 * Quita las aristas cuyo destino está excluido del índice.
+	 *
+	 * @param array<int, array{from: int, to: int, type: string, weight: float}> $edges Aristas.
+	 * @return array<int, array{from: int, to: int, type: string, weight: float}>
+	 */
+	private static function quitar_destinos_excluidos( array $edges ): array {
+		if ( empty( $edges ) ) {
+			return $edges;
+		}
+
+		$destinos = array();
+
+		foreach ( $edges as $edge ) {
+			$destinos[ (int) $edge['to'] ] = true;
+		}
+
+		$destinos = array_keys( $destinos );
+
+		// Una consulta de metas para todos los destinos, no una por arista.
+		\update_meta_cache( 'post', $destinos );
+
+		$limpio = array();
+
+		foreach ( $edges as $edge ) {
+			$excluida = '1' === (string) get_post_meta( (int) $edge['to'], '_convoca_assistant_exclude', true );
+
+			if ( ! $excluida ) {
+				$limpio[] = $edge;
+			}
+		}
+
+		return $limpio;
 	}
 
 	/**

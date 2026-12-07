@@ -2,7 +2,7 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Convoca Assistant 0.2.36\n"
+"Project-Id-Version: Convoca Assistant 0.2.37\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/convoca-assistant\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1085,4 +1085,59 @@ msgstr ""
 
 #: includes/Widget.php:177
 msgid "¡Gracias por tu feedback!"
+msgstr ""
+
+#: /home/josecnr91/repos/convoca-assistant/includes/Admin.php:190
+msgid ""
+"El índice de conocimiento no se pudo construir al activar, así que el "
+"buscador no devolverá nada."
+msgstr ""
+
+#: /home/josecnr91/repos/convoca-assistant/includes/REST_Controller.php:138
+msgid "Confirmación explícita del borrado."
+msgstr ""
+
+#: /home/josecnr91/repos/convoca-assistant/includes/REST_Controller.php:420
+msgid "Demasiadas peticiones. Espera un minuto."
+msgstr ""
+
+#: /home/josecnr91/repos/convoca-assistant/includes/REST_Controller.php:648
+msgid "La sesión ha caducado. Recarga la página e inténtalo otra vez."
+msgstr ""
+
+#: /home/josecnr91/repos/convoca-assistant/includes/REST_Controller.php:656
+msgid "Falta la confirmación para borrar los registros."
+msgstr ""
+
+#: /home/josecnr91/repos/convoca-assistant/includes/Knowledge_Base.php:249
+msgid ""
+"Peso en búsquedas (0-10). Sin valor, cuenta el del tipo; 0 es un peso cero."
+msgstr ""
+
+#: /home/josecnr91/repos/convoca-assistant/includes/Installer.php:285
+msgid "motivo desconocido"
+msgstr ""
+
+#: /home/josecnr91/repos/convoca-assistant/includes/Export_Import.php:113
+#: /home/josecnr91/repos/convoca-assistant/includes/Export_Import.php:155
+msgid "El archivo no se ha subido correctamente."
+msgstr ""
+
+#. translators: 1: número de elementos, 2: lista, 3: tope permitido
+#: /home/josecnr91/repos/convoca-assistant/includes/Export_Import.php:427
+#, php-format
+msgid ""
+"El archivo trae %1$d elementos en «%2$s» y el máximo por importación es %3$d."
+msgstr ""
+
+#: /home/josecnr91/repos/convoca-assistant/includes/Indexer.php:198
+msgid "Ya hay una reconstrucción en marcha o reciente."
+msgstr ""
+
+#: /home/josecnr91/repos/convoca-assistant/includes/Indexer.php:248
+msgid "Ya hay una reconstrucción del índice en curso."
+msgstr ""
+
+#: /home/josecnr91/repos/convoca-assistant/includes/Indexer.php:352
+msgid "Could not lock index.json for writing."
 msgstr ""

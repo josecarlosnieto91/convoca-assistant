@@ -256,7 +256,13 @@ class KnowledgeBaseTest extends TestCase
         $this->ajustes(['weight_convoca_faq' => 2]);
 
         $this->assertSame(2.0, Knowledge_Base::get_effective_weight(22, 'convoca_faq'), 'sin peso propio manda el del tipo');
+
+        // El cero es un peso (assistant#79): antes se perdía por `empty('0')` y no había forma de bajar
+        // una entrada a cero. La meta vacía sigue sin contar.
         $GLOBALS['_assistant_meta'][23]['_convoca_assistant_weight'] = '0';
-        $this->assertSame(2.0, Knowledge_Base::get_effective_weight(23, 'convoca_faq'));
+        $this->assertSame(0.0, Knowledge_Base::get_effective_weight(23, 'convoca_faq'), 'el cero es una decisión');
+
+        $GLOBALS['_assistant_meta'][24]['_convoca_assistant_weight'] = '';
+        $this->assertSame(2.0, Knowledge_Base::get_effective_weight(24, 'convoca_faq'), 'la meta vacía no cuenta');
     }
 }

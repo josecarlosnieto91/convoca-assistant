@@ -139,7 +139,9 @@ final class KnowledgeBaseCajaTest extends TestCase {
 		$meta = $GLOBALS['_assistant_meta'][55];
 		$this->assertSame( 'cuota, precio', $meta['_convoca_assistant_keywords'], 'sin espacios alrededor' );
 		$this->assertSame( 1.4, $meta['_convoca_assistant_weight'], 'el peso es un número, no texto' );
-		$this->assertTrue( $meta['_convoca_assistant_exclude'], 'marcado se guarda como booleano' );
+		// `1` o **nada** (assistant#77): guardar `false` dejaba una meta con cadena vacía que no casaba
+		// con la condición de exclusión, así que la entrada quedaba excluida o no según por dónde se mirara.
+		$this->assertSame( 1, $meta['_convoca_assistant_exclude'], 'marcado se guarda como 1' );
 		unset( $GLOBALS['_wp_stores']['nonces_validos'] );
 	}
 
@@ -154,7 +156,7 @@ final class KnowledgeBaseCajaTest extends TestCase {
 		Knowledge_Base::save_meta_box( 55, $this->contenido() );
 
 		$this->assertArrayNotHasKey( '_convoca_assistant_weight', $GLOBALS['_assistant_meta'][55], 'vuelve al peso del tipo' );
-		$this->assertFalse( $GLOBALS['_assistant_meta'][55]['_convoca_assistant_exclude'], 'sin marcar es false' );
+		$this->assertArrayNotHasKey( '_convoca_assistant_exclude', $GLOBALS['_assistant_meta'][55], 'sin marcar se borra la meta' );
 		unset( $GLOBALS['_wp_stores']['nonces_validos'] );
 	}
 }

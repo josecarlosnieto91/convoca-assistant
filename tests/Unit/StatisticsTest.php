@@ -82,17 +82,23 @@ class StatisticsTest extends TestCase
 
         $hash = $GLOBALS['wpdb']->inserts[0][1]['user_agent_hash'];
 
-        $this->assertSame(hash('sha256', 'Mozilla/5.0 (X11; Linux)'), $hash, 'guardar el navegador en claro es dato personal');
+        $this->assertSame(wp_hash('Mozilla/5.0 (X11; Linux)'), $hash, 'con la sal del sitio, no un SHA-256 pelado');
         $this->assertStringNotContainsString('Mozilla', $hash);
     }
 
-    public function test_sin_anonimizar_se_guarda_tal_cual(): void
+    public function test_tampoco_se_guarda_en_claro_con_el_registro_anonimo_apagado(): void
     {
+        // La columna se llama `user_agent_hash` y antes, con `log_anonymous` a 0, guardaba el
+        // User-Agent tal cual (assistant#66): el nombre de la columna mentía y metía dato personal en la
+        // tabla. Ahora va siempre el hash.
         $this->ajustes(['log_enabled' => 1, 'log_anonymous' => 0]);
 
         Statistics::log('consulta', null, true, 0.5, true, 9, 'Mozilla/5.0');
 
-        $this->assertSame('Mozilla/5.0', $GLOBALS['wpdb']->inserts[0][1]['user_agent_hash']);
+        $guardado = $GLOBALS['wpdb']->inserts[0][1]['user_agent_hash'];
+
+        $this->assertNotSame('Mozilla/5.0', $guardado);
+        $this->assertSame(wp_hash('Mozilla/5.0'), $guardado);
         $this->assertSame(1, $GLOBALS['wpdb']->inserts[0][1]['clicked']);
     }
 

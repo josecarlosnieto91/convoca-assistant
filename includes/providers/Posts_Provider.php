@@ -20,6 +20,15 @@ class Posts_Provider implements Knowledge_Provider_Interface {
 	protected const LOTE_INDEXACION = 500;
 
 	/**
+	 * Tope del HTML que se limpia de una entrada, en bytes.
+	 *
+	 * Las regex de limpieza llevan `/s` y recorren todo el texto: una entrada de dos megas con el editor
+	 * de bloques dispara el coste y puede tocar el límite de backtracking de PCRE. 400 KB son muchas más
+	 * palabras de las que el índice llega a guardar (assistant#81).
+	 */
+	protected const TOPE_LIMPIEZA = 400000;
+
+	/**
 	 * Tope de entradas que un proveedor devuelve en una pasada.
 	 */
 	protected const MAX_ENTRADAS = 20000;
@@ -319,6 +328,11 @@ class Posts_Provider implements Knowledge_Provider_Interface {
 	 * @return array<int|string, mixed>
 	 */
 	protected static function exclusion_meta_query(): array {
+		// Excluida = la meta vale `1`, y nada más (assistant#77). Antes valía con «no existe o vale 0», así
+		// que un `''` o un `false` guardado por otro código excluía la entrada **sin avisar**: existía la
+		// meta y no casaba con el `= '0'`.
+		//
+		// El guardado deja solo `1` o nada, pero la consulta aguanta los valores viejos.
 		return array(
 			'relation' => 'OR',
 			array(
@@ -327,8 +341,8 @@ class Posts_Provider implements Knowledge_Provider_Interface {
 			),
 			array(
 				'key'     => '_convoca_assistant_exclude',
-				'value'   => '0',
-				'compare' => '=',
+				'value'   => '1',
+				'compare' => '!=',
 			),
 		);
 	}
@@ -386,14 +400,57 @@ class Posts_Provider implements Knowledge_Provider_Interface {
 	 * @param string $raw Raw content.
 	 * @return string
 	 */
-	private static function clean_content( string $raw ): string {
-		$text = (string) preg_replace( '/<!--\s*wp:.*?-->/s', '', $raw );
-		$text = (string) preg_replace( '/<!--\s*\/wp:.*?-->/s', '', $text );
-		$text = strip_shortcodes( $text ?? '' );
-		$text = wp_strip_all_tags( $text ?? '' );
+	/**
+	 * Limpia el HTML de una entrada y devuelve texto plano.
+	 *
+	 * Pública porque el proveedor de WooCommerce la usa (assistant#79): tenía su **propia copia**, con los
+	 * mismos defectos. Una sola función para las dos.
+	 *
+	 * @param string $raw HTML de entrada.
+	 * @return string
+	 */
+	public static function clean_content( string $raw ): string {
+		// Se corta **antes** de limpiar (assistant#81): las regex de abajo recorren el texto entero y una
+		// entrada enorme las hacía trabajar de más para acabar guardando los mismos primeros caracteres.
+		if ( strlen( $raw ) > self::TOPE_LIMPIEZA ) {
+			$raw = substr( $raw, 0, self::TOPE_LIMPIEZA );
+		}
+
+		$text = $raw;
+
+		// `preg_replace` devuelve `null` cuando el texto no es UTF-8 válido o se agota el backtracking, y
+		// el `(string)` de antes lo convertía en cadena vacía **en silencio**: un solo byte inválido dejaba
+		// la entrada sin contenido en el índice (assistant#80). Ahora se avisa y se sigue con lo que había.
+		foreach ( array( '/<!--\s*wp:.*?-->/s', '/<!--\s*\/wp:.*?-->/s' ) as $patron ) {
+			$limpio = preg_replace( $patron, '', $text );
+
+			if ( null === $limpio ) {
+				\Convoca\Core\Logger::warning(
+					'No se pudo quitar el marcado de bloques de una entrada: el texto no es UTF-8 válido o la regex se agotó.',
+					'Assistant/Indexer'
+				);
+				break;
+			}
+
+			$text = $limpio;
+		}
+
+		$text = strip_shortcodes( $text );
+		$text = wp_strip_all_tags( $text );
 		$text = html_entity_decode( $text, ENT_QUOTES, 'UTF-8' );
-		$text = preg_replace( '/\s+/u', ' ', $text );
-		return trim( $text ?? '' );
+
+		$compacto = preg_replace( '/\s+/u', ' ', $text );
+
+		// Mismo caso: si el UTF-8 no vale, se devuelve el texto sin compactar en vez de nada.
+		if ( null === $compacto ) {
+			\Convoca\Core\Logger::warning(
+				'No se pudo compactar el espacio de una entrada; se guarda el texto sin compactar.',
+				'Assistant/Indexer'
+			);
+			return trim( $text );
+		}
+
+		return trim( $compacto );
 	}
 
 	/**

@@ -21,7 +21,8 @@ final class SesionCookieTest extends TestCase {
 		$fuente = (string) file_get_contents( dirname( __DIR__, 2 ) . '/includes/Statistics.php' );
 
 		$this->assertStringNotContainsString( 'session_start();', $fuente, 'el widget no necesita sesión' );
-		$this->assertStringContainsString( "hash( 'sha256'", $fuente );
+		$this->assertStringContainsString( 'wp_hash(', $fuente, 'el identificador lleva la sal del sitio' );
+		$this->assertStringNotContainsString( "hash( 'sha256'", $fuente, 'sin SHA-256 pelado: se revierte' );
 		$this->assertStringContainsString( "gmdate( 'Y-m-d' )", $fuente );
 	}
 }

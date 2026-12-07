@@ -27,6 +27,13 @@ class Indexer {
 	private const MARCA_RECONSTRUCCION = 'convoca_assistant_index_rebuild_lock';
 
 	/**
+	 * Marcas de «sucio» leídas por cada regeneración en curso, de la más antigua a la más nueva.
+	 *
+	 * @var array<int, int>
+	 */
+	private static array $pila_dirty = array();
+
+	/**
 	 * Toma el cerrojo de escritura del índice.
 	 *
 	 * @param string $dir Directorio del índice.
@@ -215,7 +222,32 @@ class Indexer {
 	 * @return array{success: bool, count?: int, size?: int, error?: string}
 	 */
 	public static function regenerate(): array {
-		$GLOBALS['convoca_assistant_dirty_al_empezar'] = (int) get_transient( 'convoca_assistant_index_dirty' );
+		// Estado propio de la clase, no `$GLOBALS` (assistant#48). Con una variable global, una
+		// regeneración anidada —un `save_post` que dispara otra mientras la primera escribe— pisaba la
+		// marca y la de fuera borraba el «sucio» de un guardado concurrente.
+		// Si quedó un nivel abierto de una llamada que salió por un `return` temprano y ya no hay lock,
+		// la pila está sucia: se descarta en vez de bloquear todas las reconstrucciones siguientes.
+		if ( ! empty( self::$pila_dirty ) && false === get_transient( self::MARCA_RECONSTRUCCION ) ) {
+			self::$pila_dirty = array();
+		}
+
+		self::$pila_dirty[] = (int) get_transient( 'convoca_assistant_index_dirty' );
+		$nivel              = count( self::$pila_dirty );
+
+		if ( $nivel > 1 ) {
+			// No se anida: dos reconstrucciones a la vez escriben el mismo `index.json` y la segunda gana.
+			array_pop( self::$pila_dirty );
+
+			\Convoca\Core\Logger::warning(
+				'Regeneración del índice ya en curso; se descarta la segunda (' . $nivel . ').',
+				'Assistant/Indexer'
+			);
+
+			return array(
+				'success' => false,
+				'error'   => __( 'Ya hay una reconstrucción del índice en curso.', 'convoca-assistant' ),
+			);
+		}
 
 		/**
 		 * Fires before the index is regenerated.
@@ -363,12 +395,15 @@ class Indexer {
 
 		// Si un guardado ensució el índice DURANTE la reconstrucción, su marca es más nueva
 		// que la que leímos al empezar: no se borra, para que se reconstruya otra vez.
-		$dirty_al_empezar = (int) ( $GLOBALS['convoca_assistant_dirty_al_empezar'] ?? 0 );
+		$dirty_al_empezar = (int) ( self::$pila_dirty[0] ?? 0 );
 		$dirty_ahora      = (int) get_transient( 'convoca_assistant_index_dirty' );
 		if ( $dirty_ahora === $dirty_al_empezar ) {
 			delete_transient( 'convoca_assistant_index_dirty' );
 			delete_transient( 'convoca_assistant_index_debounce' );
 		}
+
+		// Se cierra el nivel, salga como salga.
+		array_pop( self::$pila_dirty );
 
 		/**
 		 * Fires after the index has been regenerated.
@@ -600,13 +635,58 @@ class Indexer {
 	 */
 	public static function clear_index_files(): void {
 		$dir = CONVOCA_ASSISTANT_INDEX_DIR;
+
 		if ( ! is_dir( $dir ) ) {
 			return;
 		}
 
 		$files = glob( $dir . 'index.*' );
-		if ( is_array( $files ) ) {
-			array_map( 'unlink', $files );
+
+		if ( ! is_array( $files ) ) {
+			return;
 		}
+
+		foreach ( $files as $fichero ) {
+			// Cada borrado se comprueba (assistant#49). Con `array_map( 'unlink', … )` un fallo pasaba
+			// desapercibido y el esquema se marcaba como migrado igualmente: quedaba un índice viejo
+			// sirviendo resultados que ya no existían.
+			//
+			// Y no se borra fuera de `uploads/`: `glob` sobre un directorio mal resuelto podría traer
+			// ficheros de otro sitio.
+			if ( ! self::es_fichero_del_indice( $fichero, $dir ) ) {
+				\Convoca\Core\Logger::warning( 'Se descarta borrar un fichero fuera del directorio del índice: ' . $fichero, 'Assistant/Indexer' );
+				continue;
+			}
+
+			wp_delete_file( $fichero );
+
+			// `wp_delete_file()` no dice si pudo: se comprueba después.
+			if ( file_exists( $fichero ) ) {
+				\Convoca\Core\Logger::warning( 'No se pudo borrar ' . $fichero . '; el índice puede quedar obsoleto.', 'Assistant/Indexer' );
+			}
+		}
+	}
+
+	/**
+	 * ¿El fichero está dentro del directorio del índice y se llama como un índice?
+	 *
+	 * @param string $fichero Ruta completa.
+	 * @param string $dir     Directorio del índice.
+	 * @return bool
+	 */
+	private static function es_fichero_del_indice( string $fichero, string $dir ): bool {
+		$real_fichero = realpath( $fichero );
+		$real_dir     = realpath( $dir );
+
+		if ( false === $real_fichero || false === $real_dir ) {
+			return false;
+		}
+
+		// `str_starts_with` no está en PHP 7.4, que el plugin declara soportar.
+		if ( 0 !== strpos( $real_fichero, rtrim( $real_dir, '/\\' ) . '/' ) ) {
+			return false;
+		}
+
+		return 1 === preg_match( '/^index\.[A-Za-z0-9._-]+$/', basename( $real_fichero ) );
 	}
 }

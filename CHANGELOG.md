@@ -1,3 +1,66 @@
+## [0.2.37] — 2026-12-07
+
+### Seguridad
+
+- **Borrar el registro exige nonce propio y confirmación (#67).** Con solo `X-WP-Nonce` valía cualquier
+  nonce de `wp_rest` que el navegador ya tuviera: la cookie y el nonce de un guardado cualquiera bastaban
+  para vaciar el histórico de consultas. Ahora hay un nonce propio de la acción y un `confirm` obligatorio
+  en el cuerpo.
+- **Los permisos de las metas, sobre la entrada concreta (#52).** `edit_posts` dejaba que cualquier autor
+  cambiara el peso de cualquier entrada —y el peso mueve el orden de resultados de todos— y que sacara
+  del índice contenido ajeno. Ahora es `edit_post` sobre esa entrada.
+- **La tabla de logs no guarda el User-Agent en claro (#66).** Con el registro «no anónimo» se guardaba
+  tal cual, con lo que puede traer, en una columna llamada `user_agent_hash`. Y el identificador de sesión
+  era un SHA-256 de IPv4, que se revierte probando los 4.300 millones de direcciones: ahora lleva la sal
+  del sitio.
+- **El índice tiene límite de peticiones (#71).** Servía un fichero de varios megas y no costaba nada
+  pedirlo en bucle: 30 por minuto y por IP.
+- **El índice viaja crudo (#71).** Se decodificaba y WordPress volvía a serializar: dos pasadas completas
+  sobre el mismo fichero en cada petición.
+- **La FAQ y la base de conocimiento no exponen la meta de otros plugins (#53).** `custom-fields` con
+  `show_in_rest` publicaba por la API toda la meta no protegida de la entrada.
+- **Desinstalar no borra a ciegas (#55).** Se comprueba que la carpeta sea `convoca-assistant` y esté
+  dentro de `uploads` antes del borrado recursivo; y se limpian las metas de cada entrada y los transients
+  que se quedaban huérfanos.
+
+### Datos
+
+- **Un peso de cero cuenta (#79).** `empty( '0' )` es `true`, así que bajar una entrada a cero era
+  imposible: volvía el peso por defecto. El peso se acota a 0–10 al guardar, al calcular y por REST
+  (#50), y el proveedor de WooCommerce deja de usar un `0,8` fijo que ignoraba el peso configurado.
+- **Sin el peso en el cuerpo, no se toca (#51).** Los `default` de `register_post_meta` hacían que
+  guardar desde REST escribiera `0` y `false`, borrando lo configurado.
+- **Excluir guarda `1` o nada (#77).** Un `''` guardado por otro código excluía la entrada sin avisar. Y
+  el grafo ya no enlaza a entradas excluidas (#78).
+- **La limpieza del contenido, en un solo sitio (#79).** Los dos proveedores tenían su copia de
+  `clean_content`, con los mismos defectos: los arreglos de una no llegaban a la otra.
+
+### Robustez
+
+- **Un byte inválido ya no borra el contenido (#80).** `preg_replace` devuelve `null` con UTF-8 inválido y
+  el `(string)` lo convertía en cadena vacía en silencio: la entrada se indexaba vacía.
+- **El HTML se corta antes de limpiarlo (#81).** Las regex con `/s` recorrían el documento entero de una
+  entrada de dos megas para acabar guardando los mismos primeros caracteres.
+- **El índice corrupto avisa (#70).** Antes devolvía vacío sin registro, y un JSON escalar lanzaba
+  `TypeError` por el tipo de retorno.
+- **La regeneración no se anida ni usa `$GLOBALS` (#48).** Una segunda llamada pisaba la marca de
+  «sucio» y la de fuera borraba el flag de un guardado concurrente.
+- **Un índice que no se construye al activar avisa en el panel (#54).** Antes solo quedaba en el registro
+  de PHP, que nadie mira: se activa el plugin, no funciona, y el formulario ya se ha cerrado.
+
+### Varios
+
+- **Las estadísticas cubren 30 días por defecto (#68).** El `max( $days, 1 )` dejaba muerto el
+  `if ( 0 === $days )`: sin parámetro se enseñaba **un día**.
+- **La fecha del fichero exportado es local (#58)**, no UTC.
+- **La tokenización cuenta caracteres, no bytes (#56).** «sé» son dos, no tres.
+- **La caché de BM25 no comparte estadísticas entre índices (#57)** cuando el índice no trae hash.
+- **Un DocBlock duplicado menos (#69).**
+
+### Pruebas
+
+331 pruebas, 1139 aserciones. Dieciséis casos nuevos; cuatro muerden al reponer su defecto.
+
 ## [0.2.36] — 2026-12-06
 
 ### Rendimiento

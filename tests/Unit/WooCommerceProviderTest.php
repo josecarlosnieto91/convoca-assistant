@@ -136,7 +136,20 @@ class WooCommerceProviderTest extends TestCase
 
     public function test_sin_peso_propio_el_producto_pesa_lo_de_su_tipo(): void
     {
-        $this->assertSame(0.8, $this->privado('get_effective_weight', [10]));
+        // El 0,8 estaba fijo en el proveedor (assistant#79): cambiar el peso de los productos en Ajustes
+        // no servía de nada. Ahora manda el peso del tipo, que por defecto es 1,0.
+        $this->assertSame(1.0, $this->privado('get_effective_weight', [10]));
+    }
+
+    public function test_el_peso_del_tipo_configurado_llega_al_producto(): void
+    {
+        $GLOBALS['_assistant_options']['convoca_assistant_settings']['weight_product'] = 2.5;
+
+        $this->assertSame(2.5, $this->privado('get_effective_weight', [10]));
+
+        // Se restaura: el arnés no limpia las opciones entre casos y el peso se quedaba para el
+        // siguiente.
+        unset($GLOBALS['_assistant_options']['convoca_assistant_settings']['weight_product']);
     }
 
     // ── la entrada del índice ─────────────────────────────────────────────────────
@@ -162,7 +175,7 @@ class WooCommerceProviderTest extends TestCase
         $this->assertSame('Camiseta con el logo', $entrada['content']);
         $this->assertSame('https://example.test/camiseta.jpg', $entrada['thumbnail']);
         $this->assertSame(['Ropa'], $entrada['categories']);
-        $this->assertSame(0.8, $entrada['weight']);
+        $this->assertSame(1.0, $entrada['weight'], 'el peso del tipo, no un 0,8 fijo');
         $this->assertSame('2026-01-02 10:00:00', $entrada['modified']);
     }
 

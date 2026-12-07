@@ -131,6 +131,13 @@ class REST_Controller {
 				'permission_callback' => function () {
 					return current_user_can( 'manage_options' );
 				},
+				'args'                => array(
+					'confirm' => array(
+						'type'        => 'boolean',
+						'required'    => true,
+						'description' => __( 'Confirmación explícita del borrado.', 'convoca-assistant' ),
+					),
+				),
 			)
 		);
 	}
@@ -400,6 +407,23 @@ class REST_Controller {
 	 * @return \WP_REST_Response|\WP_Error
 	 */
 	public static function get_index( $request ) {
+		// Límite de peticiones por IP (assistant#71): esto sirve un fichero de varios megas y no cuesta
+		// nada pedirlo en bucle. Se permiten 30 al minuto, que es de sobra para el widget —descarga el
+		// índice una vez y lo cachea 5 minutos— y deja fuera a quien lo pide en serie.
+		$ip     = sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ?? 'sin-ip' ) );
+		$clave  = 'convoca_assistant_idx_' . md5( wp_hash( $ip ) );
+		$vistas = (int) get_transient( $clave );
+
+		if ( $vistas >= 30 ) {
+			return new \WP_Error(
+				'convoca_assistant_rate_limited',
+				__( 'Demasiadas peticiones. Espera un minuto.', 'convoca-assistant' ),
+				array( 'status' => 429 )
+			);
+		}
+
+		set_transient( $clave, $vistas + 1, \MINUTE_IN_SECONDS );
+
 		$file = CONVOCA_ASSISTANT_INDEX_DIR . 'index.json';
 
 		if ( ! file_exists( $file ) ) {
@@ -419,8 +443,18 @@ class REST_Controller {
 			);
 		}
 
-		$decoded = json_decode( $data, true );
-		if ( null === $decoded ) {
+		// Solo se comprueba que el JSON es válido; **no** se devuelve decodificado (assistant#71).
+		//
+		// Antes se hacía `json_decode()` y WordPress volvía a serializar el array: dos pasadas completas
+		// sobre un fichero de varios megas, en un GET público sin límite de peticiones. Un cliente podía
+		// pedirlo en bucle y tener la CPU del servidor decodificando el mismo fichero.
+		//
+		// Ahora se sirven los bytes tal cual, con el contenido ya validado: cero JSON de más.
+		$decodificado = json_decode( $data, true );
+
+		if ( JSON_ERROR_NONE !== json_last_error() || ! is_array( $decodificado ) ) {
+			\Convoca\Core\Logger::warning( 'El índice de conocimiento no es un JSON válido: ' . json_last_error_msg(), 'Assistant/REST' );
+
 			return new \WP_Error(
 				'index_parse_error',
 				__( 'Index is corrupted.', 'convoca-assistant' ),
@@ -428,7 +462,33 @@ class REST_Controller {
 			);
 		}
 
-		$response = new \WP_REST_Response( $decoded, 200 );
+		// El cuerpo se escribe crudo: `WP_REST_Response` volvería a serializar el array.
+		$response = new \WP_REST_Response( null, 200 );
+		$response->header( 'Content-Length', (string) strlen( $data ) );
+
+		$servir_crudo = static function ( $servido, $resultado ) use ( $response, $data ) {
+			if ( $resultado !== $response ) {
+				return $servido;
+			}
+
+			// El contenido viene de un fichero propio y ya se validó como JSON.
+			echo $data; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON de un fichero propio, validado arriba.
+
+			return true;
+		};
+
+		\add_filter( 'rest_pre_serve_request', $servir_crudo, 10, 2 );
+
+		// Se retira en cuanto sirva: el filtro es de la petición, no del proceso.
+		\add_filter(
+			'rest_post_dispatch',
+			static function ( $respuesta ) use ( $servir_crudo ) {
+				\remove_filter( 'rest_pre_serve_request', $servir_crudo, 10 );
+				return $respuesta;
+			},
+			10,
+			1
+		);
 		$response->header( 'Content-Type', 'application/json; charset=utf-8' );
 		$response->header( 'Cache-Control', 'public, max-age=300' );
 		// El origen abierto es deliberado: este endpoint sirve el índice de conocimiento, que solo
@@ -516,11 +576,17 @@ class REST_Controller {
 	 * @return \WP_REST_Response
 	 */
 	public static function get_stats( $request ) {
-		$days = min( (int) $request->get_param( 'days' ), 365 );
-		$days = max( $days, 1 );
-		if ( 0 === $days ) {
+		// El cero se resuelve **antes** de poner el mínimo (assistant#68): con `max( $days, 1 )` el valor
+		// nunca era 0 y el `if` de debajo no se cumplía jamás, así que sin parámetro las estadísticas
+		// cubrían **un día** en vez de treinta. Un panel que dice «últimos 30 días» y enseña uno es peor
+		// que no tener panel.
+		$days = (int) $request->get_param( 'days' );
+
+		if ( $days <= 0 ) {
 			$days = 30;
 		}
+
+		$days = min( $days, 365 );
 		return new \WP_REST_Response( Statistics::get_stats( $days ), 200 );
 	}
 
@@ -564,9 +630,34 @@ class REST_Controller {
 	 * POST /assistant/clear-logs — delete all log entries.
 	 *
 	 * @param \WP_REST_Request $request Request object.
-	 * @return \WP_REST_Response
+	 * @return \WP_REST_Response|\WP_Error
 	 */
 	public static function clear_logs( $request ) {
+		// Dos barreras antes de vaciar la tabla (assistant#67):
+		//
+		// 1. Nonce **propio** de esta acción. Con solo `X-WP-Nonce` valía cualquier nonce de `wp_rest`
+		// que el navegador ya tuviera; la cookie y el nonce de un guardado cualquiera bastaban para
+		// borrar todo el histórico de consultas.
+		// 2. `confirm` explícito en el cuerpo. Un POST accidental —o un formulario de otra página— no
+		// vacía la tabla por llegar.
+		$nonce = (string) $request->get_header( 'X-Convoca-Assistant-Nonce' );
+
+		if ( '' === $nonce || ! wp_verify_nonce( $nonce, 'convoca_assistant_clear_logs' ) ) {
+			return new \WP_Error(
+				'convoca_assistant_nonce',
+				__( 'La sesión ha caducado. Recarga la página e inténtalo otra vez.', 'convoca-assistant' ),
+				array( 'status' => 403 )
+			);
+		}
+
+		if ( true !== $request->get_param( 'confirm' ) ) {
+			return new \WP_Error(
+				'convoca_assistant_confirm',
+				__( 'Falta la confirmación para borrar los registros.', 'convoca-assistant' ),
+				array( 'status' => 400 )
+			);
+		}
+
 		global $wpdb;
 		$table = $wpdb->prefix . 'convoca_assistant_log';
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared

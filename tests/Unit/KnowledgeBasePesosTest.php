@@ -173,15 +173,22 @@ final class KnowledgeBasePesosTest extends TestCase {
 	}
 
 	/**
-	 * Un peso de cero no se usa: cero significa «no configurado», no «que no salga nunca».
+	 * Un peso de cero **sí** cuenta (assistant#79): es la forma de bajar una entrada a cero.
+	 *
+	 * Lo que no cuenta es la meta ausente o vacía.
 	 *
 	 * @return void
 	 */
-	public function test_un_peso_de_cero_cae_al_del_tipo(): void {
+	public function test_un_peso_de_cero_se_respeta(): void {
 		$this->opcion( 'weight_post', 1.5 );
-		$GLOBALS['_assistant_meta'][ 7 ]['_convoca_assistant_weight'] = '0';
 
-		$this->assertSame( 1.5, Knowledge_Base::get_effective_weight( 7, 'post' ) );
+		$this->assertSame( 1.5, Knowledge_Base::get_effective_weight( 7, 'post' ), 'sin meta, el del tipo' );
+
+		$GLOBALS['_assistant_meta'][ 7 ]['_convoca_assistant_weight'] = '0';
+		$this->assertSame( 0.0, Knowledge_Base::get_effective_weight( 7, 'post' ), 'el cero es una decisión' );
+
+		$GLOBALS['_assistant_meta'][ 7 ]['_convoca_assistant_weight'] = '';
+		$this->assertSame( 1.5, Knowledge_Base::get_effective_weight( 7, 'post' ), 'la meta vacía no cuenta' );
 	}
 
 	/**

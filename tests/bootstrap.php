@@ -157,6 +157,49 @@ namespace {
 			return $map[ (int) $post_id ][ $key ] ?? '';
 		}
 	}
+	if ( ! defined( 'MINUTE_IN_SECONDS' ) ) {
+		define( 'MINUTE_IN_SECONDS', 60 );
+	}
+	if ( ! function_exists( 'delete_post_meta_by_key' ) ) {
+		/**
+		 * Borra una meta de todas las entradas: en las pruebas, del mapa.
+		 *
+		 * @param string $clave Meta.
+		 * @return bool
+		 */
+		function delete_post_meta_by_key( $clave ) {
+			foreach ( $GLOBALS['_assistant_meta'] ?? array() as $id => $metas ) {
+				unset( $GLOBALS['_assistant_meta'][ $id ][ $clave ] );
+			}
+			return true;
+		}
+	}
+	if ( ! function_exists( 'wp_hash' ) ) {
+		/**
+		 * Hash con sal del sitio: en las pruebas, una sal fija.
+		 *
+		 * @param string $dato   Contenido.
+		 * @param string $esquema Esquema de hash.
+		 * @return string
+		 */
+		function wp_hash( $dato, $esquema = 'auth' ) {
+			return hash_hmac( 'md5', (string) $dato, 'sal-de-pruebas-' . $esquema );
+		}
+	}
+	if ( ! function_exists( 'update_meta_cache' ) ) {
+		/**
+		 * En las pruebas las metas ya están en el mapa: no hay caché que primar.
+		 *
+		 * @param string $tipo     Tipo de objeto.
+		 * @param array  $ids      Objetos.
+		 * @param bool   $prima    Si primar.
+		 * @return bool
+		 */
+		function update_meta_cache( $tipo, $ids, $prima = true ) {
+			unset( $tipo, $ids, $prima );
+			return false;
+		}
+	}
 	if ( ! function_exists( 'update_option' ) ) {
 		function update_option( $option, $value, $autoload = null ) {
 			$GLOBALS['_assistant_options'][ $option ] = $value;

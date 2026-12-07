@@ -102,7 +102,10 @@ class Knowledge_Base {
 			'capability_type'    => 'post',
 			'has_archive'        => true,
 			'hierarchical'       => false,
-			'supports'           => array( 'title', 'editor', 'thumbnail', 'excerpt', 'custom-fields' ),
+			// Sin `custom-fields` (assistant#53): con `show_in_rest`, esa opción expone por la API **toda**
+			// la meta no protegida de la entrada, incluida la de otros plugins. Las metas que este plugin
+			// necesita ya están registradas una a una con su `auth_callback`.
+			'supports'           => array( 'title', 'editor', 'thumbnail', 'excerpt' ),
 			'show_in_rest'       => true,
 			'menu_icon'          => 'dashicons-editor-help',
 		);
@@ -139,7 +142,8 @@ class Knowledge_Base {
 			'capability_type'    => 'post',
 			'has_archive'        => true,
 			'hierarchical'       => false,
-			'supports'           => array( 'title', 'editor', 'thumbnail', 'excerpt', 'custom-fields' ),
+			// Sin `custom-fields`, por lo mismo que la FAQ (assistant#53).
+			'supports'           => array( 'title', 'editor', 'thumbnail', 'excerpt' ),
 			'show_in_rest'       => true,
 			'menu_icon'          => 'dashicons-book-alt',
 		);
@@ -226,8 +230,13 @@ class Knowledge_Base {
 					'single'            => true,
 					'sanitize_callback' => 'sanitize_text_field',
 					'show_in_rest'      => true,
-					'auth_callback'     => function () {
-						return current_user_can( 'edit_posts' );
+					// `edit_posts` dejaba que cualquier autor cambiara el peso de cualquier entrada —y el
+					// peso mueve el orden de los resultados de todos— y que sacara del índice contenido
+					// ajeno (assistant#52). Se exige poder editar **esa** entrada.
+					'auth_callback'     => function ( $permitido, $clave, $post_id ) {
+						unset( $permitido, $clave );
+
+						return $post_id ? current_user_can( 'edit_post', (int) $post_id ) : false;
 					},
 				)
 			);
@@ -237,15 +246,20 @@ class Knowledge_Base {
 				'_convoca_assistant_weight',
 				array(
 					'type'              => 'number',
-					'description'       => __( 'Peso en búsquedas (0-10). 0 = peso por defecto del tipo', 'convoca-assistant' ),
+					'description'       => __( 'Peso en búsquedas (0-10). Sin valor, cuenta el del tipo; 0 es un peso cero.', 'convoca-assistant' ),
 					'single'            => true,
-					'default'           => 0,
-					'sanitize_callback' => function ( $value ) {
-						return floatval( $value );
-					},
+					// Sin `default` (assistant#51): WordPress escribía `0` cuando se guardaba la entrada
+					// desde REST o el editor rápido, que no mandan este campo, y el peso configurado
+					// desaparecía. Sin default, si no viene, no se toca.
+					'sanitize_callback' => array( __CLASS__, 'sanitizar_peso_rest' ),
 					'show_in_rest'      => true,
-					'auth_callback'     => function () {
-						return current_user_can( 'edit_posts' );
+					// `edit_posts` dejaba que cualquier autor cambiara el peso de cualquier entrada —y el
+					// peso mueve el orden de los resultados de todos— y que sacara del índice contenido
+					// ajeno (assistant#52). Se exige poder editar **esa** entrada.
+					'auth_callback'     => function ( $permitido, $clave, $post_id ) {
+						unset( $permitido, $clave );
+
+						return $post_id ? current_user_can( 'edit_post', (int) $post_id ) : false;
 					},
 				)
 			);
@@ -257,11 +271,17 @@ class Knowledge_Base {
 					'type'              => 'boolean',
 					'description'       => __( 'Excluir del índice del asistente', 'convoca-assistant' ),
 					'single'            => true,
-					'default'           => false,
+					// Sin `default`, por lo mismo que el peso (assistant#51): un guardado por REST dejaba
+					// la exclusión en `false` y devolvía al índice una entrada que el admin había sacado.
 					'sanitize_callback' => 'rest_sanitize_boolean',
 					'show_in_rest'      => true,
-					'auth_callback'     => function () {
-						return current_user_can( 'edit_posts' );
+					// `edit_posts` dejaba que cualquier autor cambiara el peso de cualquier entrada —y el
+					// peso mueve el orden de los resultados de todos— y que sacara del índice contenido
+					// ajeno (assistant#52). Se exige poder editar **esa** entrada.
+					'auth_callback'     => function ( $permitido, $clave, $post_id ) {
+						unset( $permitido, $clave );
+
+						return $post_id ? current_user_can( 'edit_post', (int) $post_id ) : false;
 					},
 				)
 			);
@@ -491,15 +511,34 @@ class Knowledge_Base {
 
 		// Save weight.
 		if ( isset( $_POST['convoca_assistant_weight'] ) ) {
-			$weight = (float) $_POST['convoca_assistant_weight'];
-			update_post_meta( $post_id, '_convoca_assistant_weight', $weight );
+			// Acotado y desescapado (assistant#50): sin esto se colaban negativos, `NaN` y valores
+			// enormes, que mueven el orden de los resultados. El 0–10 está declarado en el formulario
+			// pero el formulario no es quien decide: cualquiera con `edit_posts` puede enviar lo que
+			// quiera por POST.
+			$weight = self::acotar_peso( sanitize_text_field( wp_unslash( $_POST['convoca_assistant_weight'] ) ) );
+
+			if ( null === $weight ) {
+				delete_post_meta( $post_id, '_convoca_assistant_weight' );
+			} else {
+				update_post_meta( $post_id, '_convoca_assistant_weight', $weight );
+			}
 		} else {
 			delete_post_meta( $post_id, '_convoca_assistant_weight' );
 		}
 
 		// Save exclude.
+		//
+		// Se guarda `1` o **nada** (assistant#77). Antes se guardaba `false`, que en `postmeta` acaba como
+		// cadena vacía: existía la meta y no casaba con la condición de exclusión, así que la entrada
+		// excluida o no según por dónde se mirara. Borrar la meta es la única forma de decir «no excluida»
+		// sin ambigüedad.
 		$exclude = ! empty( $_POST['convoca_assistant_exclude'] );
-		update_post_meta( $post_id, '_convoca_assistant_exclude', $exclude );
+
+		if ( $exclude ) {
+			update_post_meta( $post_id, '_convoca_assistant_exclude', 1 );
+		} else {
+			delete_post_meta( $post_id, '_convoca_assistant_exclude' );
+		}
 
 		// Mark index dirty.
 		Indexer::mark_dirty();
@@ -566,9 +605,64 @@ class Knowledge_Base {
 	 */
 	public static function get_effective_weight( int $post_id, string $post_type ): float {
 		$individual = get_post_meta( $post_id, '_convoca_assistant_weight', true );
-		if ( ! empty( $individual ) && (float) $individual > 0 ) {
-			return (float) $individual;
+
+		// `''` es «no hay peso propio»; `'0'` es un peso cero, que es una decisión del admin
+		// (assistant#79). `empty( '0' )` es `true`, así que el cero se trataba como ausente y volvía el
+		// peso por defecto: bajar un producto a cero era imposible.
+		if ( '' === $individual || null === $individual ) {
+			return self::get_default_weight( $post_type );
 		}
-		return self::get_default_weight( $post_type );
+
+		$acotado = self::acotar_peso( $individual );
+
+		return null === $acotado ? self::get_default_weight( $post_type ) : $acotado;
+	}
+
+	/**
+	 * Saneador del peso para REST.
+	 *
+	 * Descarta lo que no es un número y acota al rango: `register_post_meta` llama a esto con lo que
+	 * llegue por la API, sin pasar por el formulario (assistant#50).
+	 *
+	 * @param mixed $valor Valor recibido.
+	 * @return float|string
+	 */
+	public static function sanitizar_peso_rest( $valor ) {
+		$acotado = self::acotar_peso( $valor );
+
+		return null === $acotado ? '' : $acotado;
+	}
+
+	/**
+	 * Deja un peso en el rango 0–10, o `null` si no es un número.
+	 *
+	 * Se usa al guardar y al calcular, para que un valor viejo en la base tampoco rompa el orden.
+	 *
+	 * @param mixed $valor Valor recibido.
+	 * @return float|null
+	 */
+	public static function acotar_peso( mixed $valor ): ?float {
+		if ( is_bool( $valor ) || null === $valor || '' === $valor ) {
+			return null;
+		}
+
+		if ( ! is_numeric( $valor ) ) {
+			return null;
+		}
+
+		$numero = (float) $valor;
+
+		// `NAN` e `INF` pasan `is_numeric` por la puerta de atrás en algunos formatos.
+		if ( ! is_finite( $numero ) ) {
+			return null;
+		}
+
+		// Un negativo guardado por una versión anterior no es «peso cero»: es un valor sin sentido y se
+		// trata como ausente, para que vuelva el del tipo. El cero **sí** es un peso.
+		if ( $numero < 0 ) {
+			return null;
+		}
+
+		return min( 10.0, $numero );
 	}
 }

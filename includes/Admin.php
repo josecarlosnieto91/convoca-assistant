@@ -21,6 +21,7 @@ class Admin {
 		add_action( 'admin_menu', array( __CLASS__, 'register_menu' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue_admin_assets' ) );
 		add_action( 'admin_notices', array( __CLASS__, 'aviso_sin_respuesta' ) );
+		add_action( 'admin_notices', array( __CLASS__, 'aviso_activacion' ) );
 		add_action( 'admin_post_convoca_assistant_instalar_arranque', array( __CLASS__, 'handle_instalar_arranque' ) );
 	}
 
@@ -144,6 +145,10 @@ class Admin {
 			array(
 				'restUrl'      => rest_url( 'convoca/v1/assistant/' ),
 				'nonce'        => wp_create_nonce( 'wp_rest' ),
+				// Nonce propio para las acciones que **borran** (assistant#67): el de `wp_rest` lo
+				// comprueba WordPress para cualquier ruta, así que no distingue esta acción de un
+				// guardado cualquiera que el navegador ya tenga autorizado.
+				'clearNonce'   => wp_create_nonce( 'convoca_assistant_clear_logs' ),
 				'createFaqUrl' => admin_url( 'post-new.php?post_type=convoca_faq' ),
 				'indexStats'   => Indexer::get_stats(),
 			)
@@ -161,6 +166,36 @@ class Admin {
 	 * Sin esto, la pantalla «Sin respuesta» se queda olvidada —y era exactamente lo que pasaba: cinco
 	 * consultas esperando desde hacía semanas (assistant#12). Solo sale en las pantallas del asistente, con
 	 * el número de la semana y un botón para instalar el paquete de arranque mientras no esté puesto.
+	 */
+	/**
+	 * Aviso de que el índice no se construyó al activar (assistant#54).
+	 *
+	 * @return void
+	 */
+	public static function aviso_activacion(): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+
+		$motivo = (string) get_transient( 'convoca_assistant_aviso_activacion' );
+
+		if ( '' === $motivo ) {
+			return;
+		}
+
+		delete_transient( 'convoca_assistant_aviso_activacion' );
+
+		printf(
+			'<div class="notice notice-error"><p><strong>Convoca Assistant:</strong> %s</p><p>%s</p></div>',
+			esc_html__( 'El índice de conocimiento no se pudo construir al activar, así que el buscador no devolverá nada.', 'convoca-assistant' ),
+			esc_html( $motivo )
+		);
+	}
+
+	/**
+	 * El aviso del panel: lo que el asistente no supo contestar, con su enlace.
+	 *
+	 * @return void
 	 */
 	public static function aviso_sin_respuesta(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {

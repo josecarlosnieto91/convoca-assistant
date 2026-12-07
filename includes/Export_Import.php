@@ -69,10 +69,12 @@ class Export_Import {
 				wp_die( esc_html__( 'Tipo de exportación no válido.', 'convoca-assistant' ) );
 		}
 
+		// Fecha **local** del sitio (assistant#58): el que descarga el fichero a las 23:30 en Madrid veía
+		// la fecha de mañana, porque `gmdate()` va en UTC. El nombre del fichero es para una persona.
 		$filename = sprintf(
 			'convoca-assistant-%s-%s.json',
 			sanitize_file_name( $type ),
-			gmdate( 'Y-m-d' )
+			wp_date( 'Y-m-d' )
 		);
 
 		$respuesta = self::cuerpo_y_largo( $data );

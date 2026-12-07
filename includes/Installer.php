@@ -262,12 +262,29 @@ class Installer {
 
 		// Regenerate index on activation so the assistant has content immediately.
 		if ( class_exists( 'Convoca\\Assistant\\Indexer' ) ) {
+			$indice = null;
+
 			try {
-				Indexer::regenerate();
+				$indice = Indexer::regenerate();
 			} catch ( \Throwable $e ) {
-				// Falla silenciosa — el índice se puede reconstruir desde admin.
 				// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 				error_log( 'Convoca Assistant: index regeneration failed: ' . $e->getMessage() );
+
+				$indice = array(
+					'success' => false,
+					'error'   => $e->getMessage(),
+				);
+			}
+
+			// Y se avisa al administrador (assistant#54). Un índice que no se construye deja el buscador
+			// mudo, y en el registro de PHP nadie lo mira: se activa el plugin, no funciona, y el
+			// formulario de activación ya se ha cerrado.
+			if ( empty( $indice['success'] ) ) {
+				set_transient(
+					'convoca_assistant_aviso_activacion',
+					(string) ( $indice['error'] ?? __( 'motivo desconocido', 'convoca-assistant' ) ),
+					HOUR_IN_SECONDS
+				);
 			}
 		}
 	}
