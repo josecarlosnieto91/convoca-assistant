@@ -118,6 +118,29 @@ class Searcher {
 			$results = self::rank_composite( $index_data['entries'], $normalized, $tokens, $expanded, $priority_types, $priority_boost, $use_threshold );
 		}
 
+		/*
+		 * Rescate de UNA palabra (assistant#83).
+		 *
+		 * El factor global de peso `( 0.5 + peso / 20 )` deja el score de una entrada normal (peso 1)
+		 * en ~0,26 aunque la palabra esté en el título, por debajo del umbral de 0,35: el servidor
+		 * callaba con «senda» mientras el widget —que no aplica ese factor— daba diez fuentes.
+		 *
+		 * Se hace AQUÍ y no en el ranking a propósito: subir el suelo dentro del compuesto movía el
+		 * recall de consultas que ya funcionaban (`SearchQualityTest` bajó de 0,8182 a 0,7576). Solo se
+		 * rescata cuando no había NADA, y el orden entre las rescatadas es el suyo.
+		 */
+		if ( array() === $results && 1 === count( $tokens ) && 'fusion' !== $engine ) {
+			$results = self::rescate_de_una_palabra(
+				$index_data['entries'],
+				(string) $tokens[0],
+				$normalized,
+				$expanded,
+				$priority_types,
+				$priority_boost,
+				$max_results
+			);
+		}
+
 		// Reranking heurístico del top-N (Fase 2). Apagado por defecto.
 		if ( $rerank ) {
 			$results = Reranker::rerank(
@@ -187,6 +210,71 @@ class Searcher {
 	 * @param array<int, string>               $priority_types Tipos con boost.
 	 * @param float                            $priority_boost Factor del boost.
 	 * @param float                            $threshold      Umbral mínimo de puntuación.
+	 * @return array<int, array<string, mixed>>
+	 */
+	/**
+	 * Rescata las entradas que llevan la palabra ENTERA cuando la búsqueda normal no devolvió nada.
+	 *
+	 * Solo se usa con consultas de un término: en esas, el score compuesto no llega al umbral aunque
+	 * la coincidencia sea exacta (assistant#83). El orden es el del propio score, así que la entrada
+	 * con la palabra en el título queda por delante de la que solo la tiene en el cuerpo.
+	 *
+	 * @param array<int, array<string, mixed>> $entries        Entradas del índice.
+	 * @param string                           $token          Palabra buscada, normalizada.
+	 * @param string                           $normalized     Consulta normalizada.
+	 * @param array<int, string>               $expanded       Tokens con sinónimos.
+	 * @param array<int, string>               $priority_types Tipos prioritarios.
+	 * @param float                            $priority_boost Multiplicador de los prioritarios.
+	 * @param int                              $max_results    Tope.
+	 * @return array<int, array<string, mixed>>
+	 */
+	private static function rescate_de_una_palabra(
+		array $entries,
+		string $token,
+		string $normalized,
+		array $expanded,
+		array $priority_types,
+		float $priority_boost,
+		int $max_results
+	): array {
+		if ( mb_strlen( $token ) < 3 ) {
+			return array();
+		}
+
+		$candidatas = array();
+		foreach ( $entries as $entry ) {
+			$titulo    = self::normalize( (string) ( $entry['title'] ?? '' ) );
+			$claves    = self::normalize( implode( ' ', (array) ( $entry['keywords'] ?? array() ) ) );
+			$contenido = self::normalize( (string) ( $entry['content'] ?? '' ) );
+
+			$en_titulo = in_array( $token, explode( ' ', $titulo ), true ) || in_array( $token, explode( ' ', $claves ), true );
+			$en_cuerpo = in_array( $token, explode( ' ', $contenido ), true );
+
+			if ( $en_titulo || $en_cuerpo ) {
+				$candidatas[] = $entry;
+			}
+		}
+
+		if ( array() === $candidatas ) {
+			return array();
+		}
+
+		// Se puntúan con el mismo compuesto y umbral 0: aquí ya se ha decidido que la palabra está.
+		$resultados = self::rank_composite( $candidatas, $normalized, array( $token ), $expanded, $priority_types, $priority_boost, 0.0 );
+
+		return array_slice( $resultados, 0, max( 1, $max_results ) );
+	}
+
+	/**
+	 * Puntúa y ordena las entradas del índice compuesto.
+	 *
+	 * @param array<int, array<string, mixed>> $entries        Entradas.
+	 * @param string                           $normalized     Consulta normalizada.
+	 * @param array<int, string>               $tokens         Tokens de la consulta.
+	 * @param array<int, string>               $expanded       Tokens con sinónimos.
+	 * @param array<int, string>               $priority_types Tipos prioritarios.
+	 * @param float                            $priority_boost Multiplicador de los prioritarios.
+	 * @param float                            $threshold      Umbral mínimo de score.
 	 * @return array<int, array<string, mixed>>
 	 */
 	private static function rank_composite(

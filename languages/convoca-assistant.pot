@@ -2,40 +2,41 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Convoca Assistant 0.2.38\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/convoca-assistant\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-09T01:29:41+00:00\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"X-Generator: WP-CLI 2.12.0\n"
+"POT-Creation-Date: 2026-12-10T23:21:41+00:00\n"
+"Project-Id-Version: Convoca Assistant 0.2.39\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/convoca-assistant\n"
 "X-Domain: convoca-assistant\n"
+"X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
-#: convoca-assistant.php
-#: includes/Admin.php:35
+#: convoca-assistant.php:3
 #: includes/Admin.php:36
-#: includes/Admin.php:182
-#: includes/Knowledge_Base.php:402
+#: includes/Admin.php:37
+#: includes/Admin.php:217
+#: includes/Knowledge_Base.php:422
 msgid "Convoca Assistant"
 msgstr ""
 
 #. Plugin URI of the plugin
 #. Author URI of the plugin
-#: convoca-assistant.php
+#: convoca-assistant.php:4
+#: convoca-assistant.php:12
 msgid "https://getconvoca.app"
 msgstr ""
 
 #. Description of the plugin
-#: convoca-assistant.php
+#: convoca-assistant.php:5
 msgid "Asistente conversacional local sin IA para WordPress. Busqueda difusa con Fuse.js sobre tu base de conocimiento. Sin APIs externas, sin cloud, compatible GDPR."
 msgstr ""
 
 #. Author of the plugin
-#: convoca-assistant.php
+#: convoca-assistant.php:11
 msgid "Jose Carlos Nieto Ramos"
 msgstr ""
 
@@ -48,8 +49,8 @@ msgid "Estadísticas de uso del asistente virtual."
 msgstr ""
 
 #: assets/templates/admin-analytics.php:11
-#: includes/Admin.php:47
 #: includes/Admin.php:48
+#: includes/Admin.php:49
 msgid "Resumen"
 msgstr ""
 
@@ -162,8 +163,8 @@ msgid "Regenerar índice ahora"
 msgstr ""
 
 #: assets/templates/admin-knowledge.php:7
-#: includes/Admin.php:57
 #: includes/Admin.php:58
+#: includes/Admin.php:59
 msgid "Conocimiento"
 msgstr ""
 
@@ -192,7 +193,7 @@ msgid "Gestionar Base de Conocimiento"
 msgstr ""
 
 #: assets/templates/admin-knowledge.php:20
-#: includes/providers/Posts_Provider.php:32
+#: includes/providers/Posts_Provider.php:51
 msgid "Entradas"
 msgstr ""
 
@@ -233,8 +234,8 @@ msgid "Guardar cambios"
 msgstr ""
 
 #: assets/templates/admin-settings.php:7
-#: includes/Admin.php:97
 #: includes/Admin.php:98
+#: includes/Admin.php:99
 msgid "Ajustes"
 msgstr ""
 
@@ -275,7 +276,7 @@ msgid "Auto-apertura"
 msgstr ""
 
 #: assets/templates/admin-settings.php:45
-#: includes/Indexer.php:485
+#: includes/Indexer.php:625
 msgid "Nunca"
 msgstr ""
 
@@ -508,8 +509,8 @@ msgstr ""
 #: assets/templates/admin-synonyms.php:7
 #: assets/templates/admin-synonyms.php:29
 #: assets/templates/admin-synonyms.php:53
-#: includes/Admin.php:67
 #: includes/Admin.php:68
+#: includes/Admin.php:69
 msgid "Sinónimos"
 msgstr ""
 
@@ -565,8 +566,8 @@ msgid "Guardar stop words"
 msgstr ""
 
 #: assets/templates/admin-tools.php:7
-#: includes/Admin.php:107
 #: includes/Admin.php:108
+#: includes/Admin.php:109
 msgid "Herramientas"
 msgstr ""
 
@@ -662,7 +663,7 @@ msgid "¡Hola! ¿En qué puedo ayudarte?"
 msgstr ""
 
 #: assets/templates/widget-html.php:41
-#: includes/Widget.php:167
+#: includes/Widget.php:168
 msgid "Escribe tu pregunta aquí..."
 msgstr ""
 
@@ -671,154 +672,185 @@ msgid "Pregunta"
 msgstr ""
 
 #: assets/templates/widget-html.php:45
-#: includes/Widget.php:168
+#: includes/Widget.php:169
 msgid "Enviar"
 msgstr ""
 
-#: includes/Admin.php:77
 #: includes/Admin.php:78
+#: includes/Admin.php:79
 msgid "Estadísticas"
 msgstr ""
 
-#: includes/Admin.php:87
 #: includes/Admin.php:88
+#: includes/Admin.php:89
 msgid "Sin respuesta"
 msgstr ""
 
+#: includes/Admin.php:190
+msgid "El índice de conocimiento no se pudo construir al activar, así que el buscador no devolverá nada."
+msgstr ""
+
 #. translators: %d: número de consultas sin respuesta esta semana.
-#: includes/Admin.php:188
+#: includes/Admin.php:223
 #, php-format
 msgid "hay %d consulta sin respuesta esta semana."
 msgid_plural "hay %d consultas sin respuesta esta semana."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/Admin.php:198
+#: includes/Admin.php:233
 msgid "Verlas y responderlas"
 msgstr ""
 
-#: includes/Admin.php:200
+#: includes/Admin.php:235
 msgid "no hay consultas sin respuesta esta semana."
 msgstr ""
 
-#: includes/Admin.php:204
+#: includes/Admin.php:239
 msgid "Todavía no tiene preguntas de arranque:"
 msgstr ""
 
-#: includes/Admin.php:208
+#: includes/Admin.php:243
 msgid "Instalar el paquete de arranque"
 msgstr ""
 
-#: includes/Admin.php:220
+#: includes/Admin.php:255
 msgid "No tienes permiso para hacer esto."
 msgstr ""
 
-#: includes/Export_Import.php:39
-#: includes/Export_Import.php:85
-#: includes/Synonyms.php:153
-#: includes/Synonyms.php:187
-#: includes/Synonyms.php:213
+#: includes/Export_Import.php:54
+#: includes/Export_Import.php:188
+#: includes/Synonyms.php:237
+#: includes/Synonyms.php:271
+#: includes/Synonyms.php:297
 msgid "No tienes permisos."
 msgstr ""
 
-#: includes/Export_Import.php:54
+#: includes/Export_Import.php:69
 msgid "Tipo de exportación no válido."
 msgstr ""
 
-#: includes/Export_Import.php:92
-#: includes/Export_Import.php:178
+#: includes/Export_Import.php:103
+#: includes/Export_Import.php:255
 msgid "No se seleccionó ningún archivo."
 msgstr ""
 
+#: includes/Export_Import.php:113
+#: includes/Export_Import.php:155
+msgid "El archivo no se ha subido correctamente."
+msgstr ""
+
 #. translators: %s: max file size
-#: includes/Export_Import.php:106
+#: includes/Export_Import.php:124
 #, php-format
 msgid "El archivo excede el tamaño máximo de %s."
 msgstr ""
 
-#: includes/Export_Import.php:115
+#: includes/Export_Import.php:133
 msgid "Solo se permiten archivos .json."
 msgstr ""
 
-#: includes/Export_Import.php:121
+#: includes/Export_Import.php:198
 msgid "El archivo está vacío o no se pudo leer."
 msgstr ""
 
-#: includes/Export_Import.php:126
+#: includes/Export_Import.php:203
 msgid "El archivo no contiene JSON válido."
 msgstr ""
 
-#: includes/Export_Import.php:130
+#: includes/Export_Import.php:207
 msgid "Formato de archivo no reconocido. Usa un archivo exportado por Convoca Assistant."
 msgstr ""
 
-#: includes/Export_Import.php:141
+#: includes/Export_Import.php:218
 msgid "Tipo de importación no reconocido."
 msgstr ""
 
-#: includes/Export_Import.php:175
+#: includes/Export_Import.php:252
 msgid "El archivo excede el tamaño máximo permitido por el servidor."
 msgstr ""
 
-#: includes/Export_Import.php:176
+#: includes/Export_Import.php:253
 msgid "El archivo excede el tamaño máximo del formulario."
 msgstr ""
 
-#: includes/Export_Import.php:177
+#: includes/Export_Import.php:254
 msgid "El archivo se subió parcialmente."
 msgstr ""
 
-#: includes/Export_Import.php:179
+#: includes/Export_Import.php:256
 msgid "Error del servidor: falta directorio temporal."
 msgstr ""
 
-#: includes/Export_Import.php:180
+#: includes/Export_Import.php:257
 msgid "Error del servidor: no se pudo escribir."
 msgstr ""
 
-#: includes/Export_Import.php:184
+#: includes/Export_Import.php:261
 msgid "No se ha podido subir el archivo. Comprueba que sea el fichero exportado por este plugin y vuelve a intentarlo."
 msgstr ""
 
-#: includes/Indexer.php:93
+#. translators: 1: número de elementos, 2: lista, 3: tope permitido
+#: includes/Export_Import.php:427
+#, php-format
+msgid "El archivo trae %1$d elementos en «%2$s» y el máximo por importación es %3$d."
+msgstr ""
+
+#: includes/Indexer.php:147
 msgid "Cada 5 minutos"
 msgstr ""
 
-#: includes/Indexer.php:110
+#: includes/Indexer.php:164
 msgid "Index is up to date."
 msgstr ""
 
 #. translators: 1: seconds left, 2: what marked the index dirty
-#: includes/Indexer.php:126
+#: includes/Indexer.php:180
 #, php-format
 msgid "Reconstrucción aplazada %1$d s (la última fue hace poco). Motivo del ensuciado: %2$s"
 msgstr ""
 
-#: includes/Indexer.php:206
+#: includes/Indexer.php:198
+msgid "Ya hay una reconstrucción en marcha o reciente."
+msgstr ""
+
+#: includes/Indexer.php:248
+msgid "Ya hay una reconstrucción del índice en curso."
+msgstr ""
+
+#: includes/Indexer.php:307
 msgid "JSON encoding failed."
 msgstr ""
 
-#: includes/Indexer.php:216
+#: includes/Indexer.php:317
 msgid "JSON encoding failed (final)."
 msgstr ""
 
-#: includes/Indexer.php:227
+#: includes/Indexer.php:328
 msgid "Could not create index directory."
 msgstr ""
 
-#: includes/Indexer.php:244
+#: includes/Indexer.php:352
+msgid "Could not lock index.json for writing."
+msgstr ""
+
+#: includes/Indexer.php:375
 msgid "Could not write index.json."
 msgstr ""
 
 #. translators: %s: human-readable time diff
-#: includes/Indexer.php:483
+#: includes/Indexer.php:623
 #, php-format
 msgid "Hace %s"
 msgstr ""
 
 #: includes/Installer.php:36
-#: includes/Installer.php:295
+#: includes/Installer.php:312
 msgid "¡Hola! Soy el asistente virtual. ¿En qué puedo ayudarte?"
+msgstr ""
+
+#: includes/Installer.php:285
+msgid "motivo desconocido"
 msgstr ""
 
 #: includes/Knowledge_Base.php:83
@@ -853,145 +885,145 @@ msgstr ""
 msgid "Todas las FAQs"
 msgstr ""
 
-#: includes/Knowledge_Base.php:120
+#: includes/Knowledge_Base.php:123
 #: includes/providers/KB_Provider.php:30
 msgid "Base de Conocimiento"
 msgstr ""
 
-#: includes/Knowledge_Base.php:121
+#: includes/Knowledge_Base.php:124
 msgid "Artículo"
 msgstr ""
 
-#: includes/Knowledge_Base.php:122
+#: includes/Knowledge_Base.php:125
 msgid "Añadir artículo"
 msgstr ""
 
-#: includes/Knowledge_Base.php:123
+#: includes/Knowledge_Base.php:126
 msgid "Añadir nuevo artículo"
 msgstr ""
 
-#: includes/Knowledge_Base.php:124
+#: includes/Knowledge_Base.php:127
 msgid "Editar artículo"
 msgstr ""
 
-#: includes/Knowledge_Base.php:125
+#: includes/Knowledge_Base.php:128
 msgid "Ver artículo"
 msgstr ""
 
-#: includes/Knowledge_Base.php:126
+#: includes/Knowledge_Base.php:129
 msgid "Buscar artículos"
 msgstr ""
 
-#: includes/Knowledge_Base.php:127
+#: includes/Knowledge_Base.php:130
 msgid "No se encontraron artículos"
 msgstr ""
 
-#: includes/Knowledge_Base.php:128
+#: includes/Knowledge_Base.php:131
 msgid "Todos los artículos"
 msgstr ""
 
-#: includes/Knowledge_Base.php:159
+#: includes/Knowledge_Base.php:163
 msgid "Categorías de FAQ"
 msgstr ""
 
-#: includes/Knowledge_Base.php:160
-msgid "Categoría de FAQ"
-msgstr ""
-
-#: includes/Knowledge_Base.php:161
-#: includes/Knowledge_Base.php:186
-msgid "Buscar categorías"
-msgstr ""
-
-#: includes/Knowledge_Base.php:162
-#: includes/Knowledge_Base.php:187
-msgid "Todas las categorías"
-msgstr ""
-
-#: includes/Knowledge_Base.php:163
-#: includes/Knowledge_Base.php:188
-msgid "Editar categoría"
-msgstr ""
-
 #: includes/Knowledge_Base.php:164
-#: includes/Knowledge_Base.php:189
-msgid "Actualizar categoría"
+msgid "Categoría de FAQ"
 msgstr ""
 
 #: includes/Knowledge_Base.php:165
 #: includes/Knowledge_Base.php:190
-msgid "Añadir nueva categoría"
+msgid "Buscar categorías"
 msgstr ""
 
 #: includes/Knowledge_Base.php:166
 #: includes/Knowledge_Base.php:191
+msgid "Todas las categorías"
+msgstr ""
+
+#: includes/Knowledge_Base.php:167
+#: includes/Knowledge_Base.php:192
+msgid "Editar categoría"
+msgstr ""
+
+#: includes/Knowledge_Base.php:168
+#: includes/Knowledge_Base.php:193
+msgid "Actualizar categoría"
+msgstr ""
+
+#: includes/Knowledge_Base.php:169
+#: includes/Knowledge_Base.php:194
+msgid "Añadir nueva categoría"
+msgstr ""
+
+#: includes/Knowledge_Base.php:170
+#: includes/Knowledge_Base.php:195
 msgid "Nueva categoría"
 msgstr ""
 
-#: includes/Knowledge_Base.php:184
+#: includes/Knowledge_Base.php:188
 msgid "Categorías de KB"
 msgstr ""
 
-#: includes/Knowledge_Base.php:185
+#: includes/Knowledge_Base.php:189
 msgid "Categoría de KB"
 msgstr ""
 
-#: includes/Knowledge_Base.php:225
+#: includes/Knowledge_Base.php:229
 msgid "Palabras clave extra (separadas por coma)"
 msgstr ""
 
-#: includes/Knowledge_Base.php:240
-msgid "Peso en búsquedas (0-10). 0 = peso por defecto del tipo"
+#: includes/Knowledge_Base.php:249
+msgid "Peso en búsquedas (0-10). Sin valor, cuenta el del tipo; 0 es un peso cero."
 msgstr ""
 
-#: includes/Knowledge_Base.php:258
-#: includes/Knowledge_Base.php:452
+#: includes/Knowledge_Base.php:272
+#: includes/Knowledge_Base.php:472
 msgid "Excluir del índice del asistente"
 msgstr ""
 
-#: includes/Knowledge_Base.php:287
+#: includes/Knowledge_Base.php:307
 msgid "Peso"
 msgstr ""
 
-#: includes/Knowledge_Base.php:288
+#: includes/Knowledge_Base.php:308
 msgid "Keywords"
 msgstr ""
 
-#: includes/Knowledge_Base.php:289
-#: includes/Knowledge_Base.php:378
+#: includes/Knowledge_Base.php:309
+#: includes/Knowledge_Base.php:398
 msgid "Excluido"
 msgstr ""
 
-#: includes/Knowledge_Base.php:330
+#: includes/Knowledge_Base.php:350
 msgid "Sí"
 msgstr ""
 
-#: includes/Knowledge_Base.php:332
+#: includes/Knowledge_Base.php:352
 msgid "No"
 msgstr ""
 
-#: includes/Knowledge_Base.php:358
+#: includes/Knowledge_Base.php:378
 msgid "Asistente"
 msgstr ""
 
-#: includes/Knowledge_Base.php:380
+#: includes/Knowledge_Base.php:400
 msgid "Indexado"
 msgstr ""
 
-#: includes/Knowledge_Base.php:426
+#: includes/Knowledge_Base.php:446
 msgid "Palabras clave extra:"
 msgstr ""
 
-#: includes/Knowledge_Base.php:432
+#: includes/Knowledge_Base.php:452
 msgid "Separadas por coma. Mejoran la búsqueda."
 msgstr ""
 
-#: includes/Knowledge_Base.php:436
+#: includes/Knowledge_Base.php:456
 msgid "Peso (0-10):"
 msgstr ""
 
 #. translators: %s: default weight value.
-#: includes/Knowledge_Base.php:445
+#: includes/Knowledge_Base.php:465
 #, php-format
 msgid "Defecto: %s"
 msgstr ""
@@ -1008,136 +1040,97 @@ msgstr ""
 msgid "Páginas estáticas de WordPress"
 msgstr ""
 
-#: includes/providers/Posts_Provider.php:41
+#: includes/providers/Posts_Provider.php:60
 msgid "Entradas estándar de WordPress"
 msgstr ""
 
-#: includes/providers/WooCommerce_Provider.php:32
+#: includes/providers/WooCommerce_Provider.php:45
 msgid "Productos WooCommerce"
 msgstr ""
 
-#: includes/providers/WooCommerce_Provider.php:41
+#: includes/providers/WooCommerce_Provider.php:54
 msgid "Productos con precio y SKU"
 msgstr ""
 
-#: includes/REST_Controller.php:156
-#: includes/REST_Controller.php:172
+#: includes/REST_Controller.php:138
+msgid "Confirmación explícita del borrado."
+msgstr ""
+
+#: includes/REST_Controller.php:163
+#: includes/REST_Controller.php:179
 msgid "Demasiadas solicitudes. Inténtalo de nuevo en un minuto."
 msgstr ""
 
-#: includes/REST_Controller.php:281
+#: includes/REST_Controller.php:420
+msgid "Demasiadas peticiones. Espera un minuto."
+msgstr ""
+
+#: includes/REST_Controller.php:432
 msgid "Knowledge index not found."
 msgstr ""
 
-#: includes/REST_Controller.php:290
+#: includes/REST_Controller.php:441
 msgid "Could not read index."
 msgstr ""
 
-#: includes/REST_Controller.php:299
+#: includes/REST_Controller.php:453
 msgid "Index is corrupted."
 msgstr ""
 
-#: includes/REST_Controller.php:329
+#: includes/REST_Controller.php:491
 msgid "La consulta debe tener al menos 2 caracteres."
 msgstr ""
 
-#: includes/REST_Controller.php:447
+#: includes/REST_Controller.php:623
+msgid "La sesión ha caducado. Recarga la página e inténtalo otra vez."
+msgstr ""
+
+#: includes/REST_Controller.php:631
+msgid "Falta la confirmación para borrar los registros."
+msgstr ""
+
+#: includes/REST_Controller.php:643
 msgid "Logs eliminados."
 msgstr ""
 
 #: includes/Widget.php:129
-#: includes/Widget.php:221
-#: includes/Widget.php:245
+#: includes/Widget.php:222
+#: includes/Widget.php:246
 msgid "Asistente Virtual"
 msgstr ""
 
-#: includes/Widget.php:169
+#: includes/Widget.php:170
 msgid "Escribiendo..."
 msgstr ""
 
-#: includes/Widget.php:170
+#: includes/Widget.php:171
 msgid "Preparando asistente..."
 msgstr ""
 
-#: includes/Widget.php:171
+#: includes/Widget.php:172
 msgid "No encontré una respuesta. Reformula la pregunta o contacta con nosotros."
 msgstr ""
 
-#: includes/Widget.php:172
+#: includes/Widget.php:173
 msgid "¿Hablamos?"
 msgstr ""
 
-#: includes/Widget.php:173
+#: includes/Widget.php:174
 msgid "Ver fuente"
 msgstr ""
 
-#: includes/Widget.php:174
+#: includes/Widget.php:175
 msgid "Copiar"
 msgstr ""
 
-#: includes/Widget.php:175
+#: includes/Widget.php:176
 msgid "¡Copiado!"
 msgstr ""
 
-#: includes/Widget.php:176
+#: includes/Widget.php:177
 msgid "¿Te ha servido?"
 msgstr ""
 
-#: includes/Widget.php:177
+#: includes/Widget.php:178
 msgid "¡Gracias por tu feedback!"
-msgstr ""
-
-#: /home/josecnr91/repos/convoca-assistant/includes/Admin.php:190
-msgid ""
-"El índice de conocimiento no se pudo construir al activar, así que el "
-"buscador no devolverá nada."
-msgstr ""
-
-#: /home/josecnr91/repos/convoca-assistant/includes/REST_Controller.php:138
-msgid "Confirmación explícita del borrado."
-msgstr ""
-
-#: /home/josecnr91/repos/convoca-assistant/includes/REST_Controller.php:420
-msgid "Demasiadas peticiones. Espera un minuto."
-msgstr ""
-
-#: /home/josecnr91/repos/convoca-assistant/includes/REST_Controller.php:648
-msgid "La sesión ha caducado. Recarga la página e inténtalo otra vez."
-msgstr ""
-
-#: /home/josecnr91/repos/convoca-assistant/includes/REST_Controller.php:656
-msgid "Falta la confirmación para borrar los registros."
-msgstr ""
-
-#: /home/josecnr91/repos/convoca-assistant/includes/Knowledge_Base.php:249
-msgid ""
-"Peso en búsquedas (0-10). Sin valor, cuenta el del tipo; 0 es un peso cero."
-msgstr ""
-
-#: /home/josecnr91/repos/convoca-assistant/includes/Installer.php:285
-msgid "motivo desconocido"
-msgstr ""
-
-#: /home/josecnr91/repos/convoca-assistant/includes/Export_Import.php:113
-#: /home/josecnr91/repos/convoca-assistant/includes/Export_Import.php:155
-msgid "El archivo no se ha subido correctamente."
-msgstr ""
-
-#. translators: 1: número de elementos, 2: lista, 3: tope permitido
-#: /home/josecnr91/repos/convoca-assistant/includes/Export_Import.php:427
-#, php-format
-msgid ""
-"El archivo trae %1$d elementos en «%2$s» y el máximo por importación es %3$d."
-msgstr ""
-
-#: /home/josecnr91/repos/convoca-assistant/includes/Indexer.php:198
-msgid "Ya hay una reconstrucción en marcha o reciente."
-msgstr ""
-
-#: /home/josecnr91/repos/convoca-assistant/includes/Indexer.php:248
-msgid "Ya hay una reconstrucción del índice en curso."
-msgstr ""
-
-#: /home/josecnr91/repos/convoca-assistant/includes/Indexer.php:352
-msgid "Could not lock index.json for writing."
 msgstr ""

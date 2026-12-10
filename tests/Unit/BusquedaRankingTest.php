@@ -153,4 +153,52 @@ class BusquedaRankingTest extends TestCase {
 
 		$this->assertSame( array( 'convoca_faq', 'page', 'post' ), $salida['priority_types'] );
 	}
+
+	/**
+	 * Una consulta de UNA palabra que está en el título encuentra la entrada (assistant#83).
+	 *
+	 * El factor global de peso (0,5 + peso/20) dejaba el score de una entrada normal en ~0,26 y no
+	 * llegaba al umbral de 0,35, mientras el widget —que no aplica ese factor— daba 10 fuentes.
+	 */
+	public function test_una_palabra_del_titulo_encuentra_la_entrada(): void {
+		$this->escribir_indice(
+			array(
+				self::entrada(
+					array(
+						'id'       => 13009,
+						'type'     => 'post',
+						'title'    => 'Ruta guiada por la senda del Nora',
+						'content'  => 'Ruta guiada por la senda del Nora, un paseo para ver aves.',
+						'keywords' => array( 'senda', 'nora' ),
+					)
+				),
+			)
+		);
+
+		foreach ( array( 'senda', 'ruta', 'guiada', 'nora' ) as $consulta ) {
+			$resultados = Searcher::search( $consulta );
+			$this->assertNotEmpty( $resultados, '«' . $consulta . '» está en el título y no encuentra nada' );
+			$this->assertSame( 13009, $resultados[0]['entry']['id'] );
+		}
+	}
+
+	/**
+	 * Y una palabra que solo está en el contenido también, con criterio.
+	 */
+	public function test_una_palabra_del_contenido_tambien_encuentra(): void {
+		$this->escribir_indice(
+			array(
+				self::entrada(
+					array(
+						'id'      => 13010,
+						'type'    => 'post',
+						'title'   => 'Taller de otoño',
+						'content' => 'Hablamos del compostaje y de la huerta.',
+					)
+				),
+			)
+		);
+
+		$this->assertNotEmpty( Searcher::search( 'compostaje' ) );
+	}
 }

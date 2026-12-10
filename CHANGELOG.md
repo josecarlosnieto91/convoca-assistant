@@ -1,3 +1,15 @@
+## [0.2.39] — 2026-12-11
+
+### Corregido
+
+- **La búsqueda del servidor encuentra las consultas de una palabra** (assistant#83). Con un solo
+  término el score compuesto se queda en ~0,26 —el factor global de peso `( 0.5 + peso / 20 )` deja ahí a
+  una entrada normal— y no llegaba al umbral de 0,35: `{"query":"senda"}` devolvía 0 mientras el widget
+  encontraba diez fuentes. Ahora, si no hay NADA y la consulta es una palabra, se rescatan las entradas que
+  la llevan entera en el título, las palabras clave o el cuerpo, ordenadas por su propio score. El umbral y
+  el peso no se tocan, y las consultas que ya funcionaban no cambian: un suelo dentro del ranking bajaba el
+  recall del compuesto de 0,8182 a 0,7576.
+
 ## [0.2.38] — 2026-12-07
 
 ### Corrección
