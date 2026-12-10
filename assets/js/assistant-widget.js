@@ -45,6 +45,28 @@
 				this.buildWidgetDOM();
 			}
 
+			// Shortcode [convoca_assistant]: el chat se pinta DENTRO de la página y sin toggle
+			// flotante. El PHP creaba `.convoca-assistant-inline` y el JS no lo miraba, así que la
+			// página se quedaba con un div vacío (assistant#85).
+			const inlineHost = document.querySelector('.convoca-assistant-inline');
+
+			if (inlineHost) {
+				const contenedor = document.getElementById('convoca-chat-container');
+
+				if (contenedor) {
+					inlineHost.appendChild(contenedor);
+					contenedor.classList.add('convoca-chat-container--inline');
+					contenedor.setAttribute('aria-modal', 'false');
+
+					const boton = document.getElementById('convoca-assistant-toggle');
+					if (boton) {
+						boton.hidden = true;
+					}
+
+					this.inline = true;
+				}
+			}
+
 			// Re-query DOM after potential creation
 			this.dom.toggle    = document.getElementById('convoca-assistant-toggle');
 			this.dom.container = document.getElementById('convoca-chat-container');
@@ -74,12 +96,19 @@
 			}
 
 			// Bind events
-			this.dom.toggle.addEventListener('click', () => this.toggle());
+			if (this.dom.toggle) {
+				this.dom.toggle.addEventListener('click', () => this.toggle());
+			}
 			this.dom.close.addEventListener('click', () => this.close());
 			this.dom.send.addEventListener('click', () => this.send());
 			this.dom.input.addEventListener('keydown', (e) => this.onInputKey(e));
 			this.dom.messages.addEventListener('scroll', () => this.onScroll(), { passive: true });
 			document.addEventListener('keydown', (e) => this.onGlobalKey(e));
+
+			// Con el shortcode el chat está a la vista: se abre sin que nadie pulse nada.
+			if (this.inline) {
+				this.open();
+			}
 
 			// Observe auto-open setting
 			const autoOpen = this.config.settings?.autoOpen || 'never';
@@ -210,8 +239,10 @@
 			this.isOpen = false;
 			this.dom.container.classList.remove('convoca-open');
 			this.dom.container.setAttribute('aria-hidden', 'true');
-			this.dom.toggle.setAttribute('aria-label', 'Abrir asistente virtual');
-			this.dom.toggle.focus();
+			if (this.dom.toggle) {
+				this.dom.toggle.setAttribute('aria-label', 'Abrir asistente virtual');
+				this.dom.toggle.focus();
+			}
 		}
 
 		toggle() {
@@ -417,6 +448,17 @@
 			}
 			div.appendChild(chips);
 			this.dom.messages.appendChild(div);
+
+			// El botón nacía muerto: los listeners se enganchaban solo en el render de resultados y
+			// esta tarjeta no pasaba por ahí (assistant#84).
+			div.querySelectorAll('.convoca-action-feedback').forEach(btn => {
+				btn.addEventListener('click', () => {
+					this.logFeedback(query, 0, 0, 'down', false);
+					btn.textContent = '✅ Reportado';
+					btn.disabled = true;
+				});
+			});
+
 			this.scrollToBottom();
 		}
 
@@ -798,13 +840,13 @@
 			}); } catch (e) { /* silent */ }
 		}
 
-		async logFeedback(query, responseId, score, vote) {
+		async logFeedback(query, responseId, score, vote, responseFound = true) {
 			if (!this.config.restUrl) return;
 			try { await fetch(this.config.restUrl + 'log', {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': this.config.nonce },
 				body: JSON.stringify({
-					query, response_found: true, response_id: responseId,
+					query, response_found: responseFound, response_id: responseId,
 					score, clicked: vote === 'up', time_ms: 0, page_url: window.location.href,
 				}),
 			}); } catch (e) { /* silent */ }

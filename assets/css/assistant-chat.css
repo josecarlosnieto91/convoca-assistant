@@ -35,6 +35,25 @@
 	opacity: 1;
 }
 
+/* Shortcode [convoca_assistant]: el chat vive DENTRO de la página, sin flotar ni esconderse
+   (assistant#85). Se anula el `position: fixed` y el `display: none` del widget flotante. */
+.convoca-chat-container.convoca-chat-container--inline {
+	position: static;
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	max-width: 720px;
+	height: 70vh;
+	min-height: 420px;
+	max-height: none;
+	margin: 1.5rem auto;
+	box-shadow: none;
+}
+
+.convoca-chat-container.convoca-chat-container--inline .convoca-chat-close {
+	display: none;
+}
+
 .convoca-assistant-widget[data-position="bottom-left"] .convoca-chat-container {
 	right: auto;
 	left: 20px;

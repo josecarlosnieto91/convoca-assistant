@@ -1,3 +1,15 @@
+## [0.2.40] — 2026-12-11
+
+### Corregido
+
+- **El botón «📝 Reportar» del mensaje sin resultados ya hace algo** (assistant#84). El bloque de «no
+  encontré nada» creaba el botón pero los listeners se enganchaban solo al render de resultados: nacía
+  muerto. Ahora envía el voto con `response_found=false` y pasa a «✅ Reportado» deshabilitado.
+- **El shortcode `[convoca_assistant]` monta el chat dentro de la página** (assistant#85). El PHP pintaba
+  `.convoca-assistant-inline` y el JS solo buscaba `#convoca-assistant-widget`, así que el div se quedaba
+  vacío. Ahora el contenedor se mueve dentro del shortcode —sin toggle flotante, sin `position: fixed` y
+  abierto— y la página de ayuda tiene chat de verdad.
+
 ## [0.2.39] — 2026-12-11
 
 ### Corregido
