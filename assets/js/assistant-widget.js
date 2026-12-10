@@ -449,16 +449,6 @@
 			div.appendChild(chips);
 			this.dom.messages.appendChild(div);
 
-			// El botón nacía muerto: los listeners se enganchaban solo en el render de resultados y
-			// esta tarjeta no pasaba por ahí (assistant#84).
-			div.querySelectorAll('.convoca-action-feedback').forEach(btn => {
-				btn.addEventListener('click', () => {
-					this.logFeedback(query, 0, 0, 'down', false);
-					btn.textContent = '✅ Reportado';
-					btn.disabled = true;
-				});
-			});
-
 			this.scrollToBottom();
 		}
 
@@ -556,6 +546,17 @@
 					<button class="convoca-action-feedback" data-vote="down" data-query="${this.escapeHtml(query)}" title="Reportar">📝 Reportar</button>
 				</div>`;
 			this.dom.messages.appendChild(div);
+
+			// El botón nacía muerto: los listeners se enganchaban solo en el render de resultados y
+			// esta tarjeta no pasa por ahí (assistant#84). Aquí va el suyo, con `response_found=false`
+			// para que el log distinga «no encontré nada» de un voto normal.
+			div.querySelectorAll('.convoca-action-feedback').forEach(btn => {
+				btn.addEventListener('click', () => {
+					this.logFeedback(query, 0, 0, 'down', false);
+					btn.textContent = '✅ Reportado';
+					btn.disabled = true;
+				});
+			});
 			this.scrollToBottom();
 		}
 

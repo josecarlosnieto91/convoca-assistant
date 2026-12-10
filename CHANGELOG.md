@@ -1,3 +1,12 @@
+## [0.2.41] — 2026-12-11
+
+### Corregido
+
+- **El listener de «📝 Reportar» estaba en el método equivocado**: quedó en `showRelatedContent()` en vez de
+  en `showNoResults()`, así que el botón de la tarjeta sin resultados seguía muerto (assistant#84). Ahora
+  envía el voto con `response_found=false` y pasa a «✅ Reportado». Acreditado en el navegador, sobre la
+  página con el shortcode: `📝 Reportar` → `✅ Reportado`, `disabled=true`.
+
 ## [0.2.40] — 2026-12-11
 
 ### Corregido
