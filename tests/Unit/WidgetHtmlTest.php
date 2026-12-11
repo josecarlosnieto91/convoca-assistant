@@ -164,4 +164,40 @@ class WidgetHtmlTest extends TestCase
 		$this->assertStringContainsString('¿En qué te ayudo?', $primera);
 		$this->assertSame('', $segunda, 'dos botones flotantes en la misma página son un widget duplicado');
 	}
+
+	/**
+	 * En el escáner de check-in no se pinta ni se encola: es una pantalla de app y la
+	 * burbuja tapaba el botón «Marcar» del panel manual (assistant#86).
+	 */
+	public function test_el_escáner_no_lleva_el_widget(): void
+	{
+		$this->ajustes([
+			'widget_enabled'   => 1,
+			'maintenance_mode' => 0,
+			'widget_title'     => 'Asistente del centro',
+		]);
+
+		$_SERVER['REQUEST_URI'] = '/checkin/';
+
+		ob_start();
+		Widget::render_floating_widget();
+		$html = (string) ob_get_clean();
+
+		$this->assertSame('', $html, 'sin botón flotante sobre el escáner');
+		$this->assertTrue(Widget::es_pantalla_de_checkin(), 'la ruta del escáner se reconoce');
+
+		unset($_SERVER['REQUEST_URI']);
+	}
+
+	/**
+	 * La regla es del escáner y de nadie más: el resto del sitio sigue con su burbuja.
+	 */
+	public function test_una_pagina_normal_si_lleva_el_widget(): void
+	{
+		$_SERVER['REQUEST_URI'] = '/actividades/ruta-de-otono/';
+
+		$this->assertFalse(Widget::es_pantalla_de_checkin(), 'una ficha normal no es el escáner');
+
+		unset($_SERVER['REQUEST_URI']);
+	}
 }

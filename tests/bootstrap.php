@@ -1456,3 +1456,58 @@ namespace {
 	}
 
 }
+
+namespace {
+
+// ── Escáner de check-in (assistant#86) ────────────────────────────────────────
+// El escáner es de Convoca Enroll; el asistente solo necesita saber si está ahí. Los dobles
+// son mínimos a propósito: el producto no depende de Enroll.
+if ( ! function_exists( 'get_query_var' ) ) {
+	/**
+	 * Query vars de la petición.
+	 *
+	 * @param string $var Nombre.
+	 * @return mixed
+	 */
+	function get_query_var( $var ) {
+		return $GLOBALS['_assistant_query_vars'][ $var ] ?? '';
+	}
+}
+if ( ! function_exists( 'wp_parse_url' ) ) {
+	/**
+	 * Igual que `parse_url`, que es lo que hace el núcleo.
+	 *
+	 * @param string $url  URL.
+	 * @param int    $part Componente.
+	 * @return mixed
+	 */
+	function wp_parse_url( $url, $part = -1 ) {
+		return -1 === $part ? parse_url( $url ) : parse_url( $url, $part );
+	}
+}
+if ( ! function_exists( 'wp_dequeue_script' ) ) {
+	/**
+	 * Retira un script de la cola.
+	 *
+	 * @param string $handle Identificador.
+	 * @return bool
+	 */
+	function wp_dequeue_script( $handle ) {
+		$GLOBALS['_assistant_dequeued'][] = $handle;
+		return true;
+	}
+}
+if ( ! function_exists( 'wp_dequeue_style' ) ) {
+	/**
+	 * Retira un estilo de la cola.
+	 *
+	 * @param string $handle Identificador.
+	 * @return bool
+	 */
+	function wp_dequeue_style( $handle ) {
+		$GLOBALS['_assistant_dequeued'][] = $handle;
+		return true;
+	}
+}
+
+} // namespace { — dobles del escáner

@@ -25,6 +25,46 @@ class Widget {
 		// para que el HTML ya esté en el DOM cuando el JS se ejecute.
 		add_action( 'wp_footer', array( __CLASS__, 'render_floating_widget' ), 10 );
 		add_shortcode( 'convoca_assistant', array( __CLASS__, 'shortcode' ) );
+		// El escáner de check-in es una pantalla de app a pantalla completa: no lleva
+		// flotantes del sitio (assistant#86). Se retiran al final para no depender del
+		// orden en que cada plugin los encola.
+		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'retirar_flotantes_en_escaner' ), 99 );
+	}
+
+	/**
+	 * ¿Estamos en una pantalla de la app de check-in?
+	 *
+	 * Se mira la query var de Convoca Enroll y, como respaldo, la ruta: el escáner se sirve
+	 * en `/checkin/` y `/checkin/<token>/`. No se depende de las clases de Enroll (el
+	 * asistente tiene que funcionar sin él).
+	 *
+	 * @return bool
+	 */
+	public static function es_pantalla_de_checkin(): bool {
+		if ( get_query_var( 'convoca_enroll_checkin' ) || get_query_var( 'convoca_enroll_checkin_page' ) ) {
+			return true;
+		}
+
+		$ruta = (string) wp_parse_url( esc_url_raw( wp_unslash( (string) ( $_SERVER['REQUEST_URI'] ?? '' ) ) ), PHP_URL_PATH );
+
+		return (bool) preg_match( '#/checkin(/|$)#', $ruta );
+	}
+
+	/**
+	 * Quita los flotantes ajenos que se pintan sobre el escáner.
+	 *
+	 * @return void
+	 */
+	public static function retirar_flotantes_en_escaner(): void {
+		if ( ! self::es_pantalla_de_checkin() ) {
+			return;
+		}
+
+		// Joinchat / Creame WhatsApp: su burbuja también es fija y cae sobre el panel manual.
+		foreach ( array( 'joinchat', 'creame-whatsapp-me', 'joinchat-main' ) as $handle ) {
+			wp_dequeue_script( $handle );
+			wp_dequeue_style( $handle );
+		}
 	}
 
 	/**
@@ -33,6 +73,11 @@ class Widget {
 	 * @return void
 	 */
 	public static function enqueue_assets(): void {
+		// El escáner no lleva widgets flotantes del sitio (assistant#86).
+		if ( self::es_pantalla_de_checkin() ) {
+			return;
+		}
+
 		$settings = Settings::get_all();
 
 		if ( ! empty( $settings['maintenance_mode'] ) ) {
@@ -202,6 +247,11 @@ class Widget {
 	 * @return void
 	 */
 	public static function render_floating_widget(): void {
+		// En el escáner no se pinta: tapa el panel manual (assistant#86).
+		if ( self::es_pantalla_de_checkin() ) {
+			return;
+		}
+
 		// Una sola vez por petición: si un sitio conserva su mu-plugin antiguo,
 		// no se pintan dos botones.
 		static $pintado = false;

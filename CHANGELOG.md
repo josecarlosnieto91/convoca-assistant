@@ -1,3 +1,10 @@
+## [0.2.42] — 2026-12-11
+
+### Cambiado
+
+- **El widget no se pinta en el escaner de check-in**
+- assistant#86: sin boton flotante ni assets en /checkin, y se retiran los flotantes ajenos (Joinchat).
+
 ## [0.2.41] — 2026-12-11
 
 ### Corregido
