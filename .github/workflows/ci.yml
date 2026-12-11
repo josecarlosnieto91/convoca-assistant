@@ -39,13 +39,13 @@ jobs:
         uses: actions/cache@v4
         with:
           path: vendor/
-          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.json') }}
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
           restore-keys: |
             ${{ runner.os }}-composer-
 
       - uses: ramsey/composer-install@v3
         with:
-          dependency-versions: highest
+          dependency-versions: locked
 
       - name: PHPCS
         run: vendor/bin/phpcs --standard=.phpcs.xml.dist
@@ -60,13 +60,13 @@ jobs:
         uses: actions/cache@v4
         with:
           path: vendor/
-          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.json') }}
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
           restore-keys: |
             ${{ runner.os }}-composer-
 
       - uses: ramsey/composer-install@v3
         with:
-          dependency-versions: highest
+          dependency-versions: locked
 
       - name: PHPStan
         run: vendor/bin/phpstan analyse --configuration=dev-tools/phpstan.neon.dist --memory-limit=4G
@@ -113,12 +113,12 @@ jobs:
         uses: actions/cache@v4
         with:
           path: vendor/
-          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.json') }}
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
           restore-keys: |
             ${{ runner.os }}-composer-
       - uses: ramsey/composer-install@v3
         with:
-          dependency-versions: highest
+          dependency-versions: locked
           composer-options: '--ignore-platform-req=ext-iconv'
       - name: Build clean plugin dir (as published)
         # Replica el paquete de distribución: excluye tooling dev (.distignore)
@@ -195,13 +195,13 @@ jobs:
         uses: actions/cache@v4
         with:
           path: vendor/
-          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.json') }}
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
           restore-keys: |
             ${{ runner.os }}-composer-
 
       - uses: ramsey/composer-install@v3
         with:
-          dependency-versions: highest
+          dependency-versions: locked
 
       - name: Run unit tests
         run: vendor/bin/phpunit --testsuite unit
@@ -227,13 +227,13 @@ jobs:
         uses: actions/cache@v4
         with:
           path: vendor/
-          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.json') }}
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
           restore-keys: |
             ${{ runner.os }}-composer-
 
       - uses: ramsey/composer-install@v3
         with:
-          dependency-versions: highest
+          dependency-versions: locked
 
       - name: Instalar dependencias de los tests de cliente
         run: cd tests && npm ci
