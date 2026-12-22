@@ -446,7 +446,7 @@ class REST_Controller {
 		$decodificado = json_decode( $data, true );
 
 		if ( JSON_ERROR_NONE !== json_last_error() || ! is_array( $decodificado ) ) {
-			\Convoca\Core\Logger::warning( 'El índice de conocimiento no es un JSON válido: ' . json_last_error_msg(), 'Assistant/REST' );
+			Logger::warning( 'El índice de conocimiento no es un JSON válido: ' . json_last_error_msg(), 'Assistant/REST' );
 
 			return new \WP_Error(
 				'index_parse_error',

@@ -8,6 +8,7 @@
 namespace Convoca\Assistant\Providers;
 
 use Convoca\Assistant\Knowledge_Provider_Interface;
+use Convoca\Assistant\Logger;
 
 /**
  * Provider for standard 'post' post type.
@@ -425,7 +426,7 @@ class Posts_Provider implements Knowledge_Provider_Interface {
 			$limpio = preg_replace( $patron, '', $text );
 
 			if ( null === $limpio ) {
-				\Convoca\Core\Logger::warning(
+				Logger::warning(
 					'No se pudo quitar el marcado de bloques de una entrada: el texto no es UTF-8 válido o la regex se agotó.',
 					'Assistant/Indexer'
 				);
@@ -443,7 +444,7 @@ class Posts_Provider implements Knowledge_Provider_Interface {
 
 		// Mismo caso: si el UTF-8 no vale, se devuelve el texto sin compactar en vez de nada.
 		if ( null === $compacto ) {
-			\Convoca\Core\Logger::warning(
+			Logger::warning(
 				'No se pudo compactar el espacio de una entrada; se guarda el texto sin compactar.',
 				'Assistant/Indexer'
 			);

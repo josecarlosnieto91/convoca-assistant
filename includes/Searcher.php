@@ -815,7 +815,7 @@ class Searcher {
 		$datos = json_decode( $json, true );
 
 		if ( JSON_ERROR_NONE !== json_last_error() ) {
-			\Convoca\Core\Logger::warning(
+			Logger::warning(
 				'El índice no es JSON válido (' . $fichero . '): ' . json_last_error_msg(),
 				'Assistant/Searcher'
 			);
@@ -824,7 +824,7 @@ class Searcher {
 		}
 
 		if ( ! is_array( $datos ) ) {
-			\Convoca\Core\Logger::warning(
+			Logger::warning(
 				'El índice no es un objeto JSON, es ' . gettype( $datos ) . ' (' . $fichero . ').',
 				'Assistant/Searcher'
 			);
@@ -863,7 +863,7 @@ class Searcher {
 			if ( false === $data || '' === $data ) {
 				// Antes se caía al GZIP sin decir nada (assistant#70): un `index.json` vacío o ilegible
 				// dejaba la búsqueda respondiendo en vacío y nadie se enteraba.
-				\Convoca\Core\Logger::warning( 'No se pudo leer index.json; se intenta el GZIP.', 'Assistant/Searcher' );
+				Logger::warning( 'No se pudo leer index.json; se intenta el GZIP.', 'Assistant/Searcher' );
 			} else {
 				$decodificado = self::decodificar( $data, 'index.json' );
 
@@ -882,12 +882,12 @@ class Searcher {
 			$data = file_get_contents( $gz_file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 
 			if ( false === $data || '' === $data ) {
-				\Convoca\Core\Logger::warning( 'No se pudo leer index.json.gz.', 'Assistant/Searcher' );
+				Logger::warning( 'No se pudo leer index.json.gz.', 'Assistant/Searcher' );
 			} else {
 				$decompressed = gzdecode( $data );
 
 				if ( false === $decompressed ) {
-					\Convoca\Core\Logger::warning( 'index.json.gz no se pudo descomprimir.', 'Assistant/Searcher' );
+					Logger::warning( 'index.json.gz no se pudo descomprimir.', 'Assistant/Searcher' );
 				} else {
 					$decodificado = self::decodificar( $decompressed, 'index.json.gz' );
 

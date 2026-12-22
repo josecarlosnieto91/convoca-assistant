@@ -6,7 +6,6 @@
  * Version: 0.2.42
  * Requires at least: 6.4
  * Requires PHP:      8.2
- * Requires Plugins:  convoca-core
  * Tested up to:      7.1.3
  * Author:            Jose Carlos Nieto Ramos
  * Author URI:        https://getconvoca.app
