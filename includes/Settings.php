@@ -131,7 +131,6 @@ class Settings {
 				'source_convoca_kb',
 				'search_fallback',
 				'search_rerank',
-				'log_anonymous',
 				'log_enabled',
 				'maintenance_mode',
 			),
@@ -162,6 +161,10 @@ class Settings {
 				}
 			}
 		}
+
+		// IP y User-Agent se anonimizan siempre (hash con sal del sitio): el antiguo
+		// ajuste no tenía efecto y no se puede desactivar (H-003).
+		$output['log_anonymous'] = true;
 
 		foreach ( $input as $key => $value ) {
 			switch ( $key ) {

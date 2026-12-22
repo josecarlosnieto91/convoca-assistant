@@ -26,7 +26,7 @@ The plugin automatically builds a JSON index of all your publishable content (po
 * **Modern floating widget** — Conversational interface with dark mode, responsive and accessible (WCAG).
 * **Smart synonyms** — Define synonyms to improve search accuracy.
 * **Built-in analytics** — Queries, resolution rate, average time, unanswered questions.
-* **GDPR friendly** — Anonymous logging (hashed IP), configurable retention, option to disable logging.
+* **GDPR friendly** — Anonymous logging (hashed User-Agent with site salt, no IP stored), page URLs stored without query string, daily retention cleanup (configurable, 90 days by default), option to disable logging.
 * **Shortcode included** — `[convoca_assistant]` to embed the chat anywhere.
 * **REST API** — 7 endpoints for integration with other applications.
 
@@ -54,7 +54,7 @@ No. Convoca Assistant uses fuzzy search (Fuse.js) to match questions against you
 
 = Is it GDPR compliant? =
 
-Yes. All searches happen client-side. Logging is anonymous (SHA-256 hashed User-Agent), retention is configurable (default 90 days), and you can disable logging entirely.
+Yes. All searches happen client-side. Logging is anonymous (User-Agent hashed with the site salt, IP never stored), the recorded page URL drops its query string and fragment, a daily cron applies the retention configured in Settings (default 90 days), and logging can be disabled entirely.
 
 = Does it work with caching plugins? =
 

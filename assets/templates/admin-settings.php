@@ -210,7 +210,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 				</tr>
 				<tr>
 					<th scope="row"><?php esc_html_e( 'Anonimizar IP/UA', 'convoca-assistant' ); ?></th>
-					<td><input type="checkbox" name="convoca_assistant_settings[log_anonymous]" value="1" <?php checked( $settings['log_anonymous'] ); ?> /></td>
+					<td>
+						<input type="checkbox" name="convoca_assistant_settings[log_anonymous]" value="1" <?php checked( true ); ?> disabled="disabled" />
+						<span class="description"><?php esc_html_e( 'Siempre activado: la IP y el User-Agent se guardan solo como hash con sal del sitio.', 'convoca-assistant' ); ?></span>
+					</td>
 				</tr>
 				<tr>
 					<th scope="row"><?php esc_html_e( 'Retención (días)', 'convoca-assistant' ); ?></th>

@@ -71,6 +71,13 @@ curl -X POST https://tudominio.com/wp-json/convoca/v1/assistant/search \
 | `widget_primary_color` | Color primario del widget | `#2563eb` |
 | `widget_position` | Posición del widget | `bottom-right` |
 
+### Privacidad del registro
+
+- IP y User-Agent nunca se guardan en claro: se usa un hash con la sal del sitio.
+- La URL de la página se guarda sin query string ni fragmento.
+- La retención (`log_retention_days`, 90 días por defecto) se aplica a diario mediante el cron `convoca_assistant_log_cleanup`.
+- El registro se puede desactivar en Ajustes o vaciar con el endpoint `clear-logs`.
+
 ### Sinónimos
 
 Los sinónimos por defecto incluyen:
@@ -163,7 +170,7 @@ El asistente detecta automáticamente saludos y responde sin buscar en la KB:
 |------|------|-------------|
 | `convoca_assistant_regenerate` | action | Regenerar índice (cron) |
 | `convoca_assistant_regenerate_now` | action | Regenerar índice de inmediato |
-| `convoca_assistant_log_cleanup` | action | Limpieza de logs (cron) |
+| `convoca_assistant_log_cleanup` | action | Limpieza diaria de logs según la retención |
 
 Shortcode disponible: `[convoca_assistant]`.
 
