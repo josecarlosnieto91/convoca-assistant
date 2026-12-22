@@ -84,6 +84,15 @@ class Widget {
 			return;
 		}
 
+		// Con el widget flotante apagado no se encola nada: el JS reconstruía el botón
+		// aunque el PHP no imprimiera el HTML (H-038). El shortcode embebido sí sigue
+		// funcionando porque necesita los assets.
+		$inline_chat = self::page_has_inline_chat();
+
+		if ( empty( $settings['widget_enabled'] ) && ! $inline_chat ) {
+			return;
+		}
+
 		// Motor del chat: Fuse + memoria de sesión + engine.
 		//
 		// Se REGISTRAN pero NO se encolan. Pesan ~21 KiB comprimidos y solo hacen
@@ -141,8 +150,6 @@ class Widget {
 
 		// Con el chat embebido ([convoca_assistant]) el diálogo se ve sin interacción,
 		// así que ahí sí se encola todo: no tiene sentido diferir.
-		$inline_chat = self::page_has_inline_chat();
-
 		if ( $inline_chat ) {
 			wp_enqueue_script( 'convoca-assistant-chat' );
 			wp_enqueue_style( 'convoca-assistant-chat' );
@@ -170,9 +177,13 @@ class Widget {
 				'indexExists' => Indexer::index_exists(),
 				'nonce'       => wp_create_nonce( 'wp_rest' ),
 				'settings'    => array(
+					'enabled'         => ! empty( $settings['widget_enabled'] ),
 					'primaryColor'    => $settings['widget_primary_color'] ?? '#2563eb',
 					'title'           => $settings['widget_title'] ?? __( 'Asistente Virtual', 'convoca-assistant' ),
 					'greeting'        => $settings['widget_greeting'] ?? __( '¡Hola! ¿En qué puedo ayudarte?', 'convoca-assistant' ),
+					'position'        => $settings['widget_position'] ?? 'bottom-right',
+					'autoOpen'        => $settings['widget_auto_open'] ?? 'never',
+					'autoOpenScroll'  => (int) ( $settings['widget_auto_open_scroll'] ?? 50 ),
 					'searchMode'      => (string) ( $settings['search_mode'] ?? 'client' ),
 					'threshold'       => (float) ( $settings['search_fuse_threshold'] ?? 0.4 ),
 					'distance'        => (int) ( $settings['search_fuse_distance'] ?? 100 ),

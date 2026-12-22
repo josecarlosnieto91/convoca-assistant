@@ -40,16 +40,22 @@
 			// Initialize session memory
 			this.session = null;
 
-			// Create widget DOM if not present (theme may not fire wp_footer)
-			if (!this.dom.widget) {
+			// Create widget DOM if not present (theme may not fire wp_footer). Si el dueño
+			// apagó el widget flotante, solo se monta si la página trae el shortcode embebido.
+			const inlineHost = document.querySelector('.convoca-assistant-inline');
+			const enabled = this.config.settings?.enabled !== false;
+
+			if (!this.dom.widget && (enabled || inlineHost)) {
 				this.buildWidgetDOM();
+			}
+
+			if (!this.dom.widget) {
+				return;
 			}
 
 			// Shortcode [convoca_assistant]: el chat se pinta DENTRO de la página y sin toggle
 			// flotante. El PHP creaba `.convoca-assistant-inline` y el JS no lo miraba, así que la
 			// página se quedaba con un div vacío (assistant#85).
-			const inlineHost = document.querySelector('.convoca-assistant-inline');
-
 			if (inlineHost) {
 				const contenedor = document.getElementById('convoca-chat-container');
 
@@ -816,8 +822,10 @@
 
 		escapeHtml(text) {
 			const d = document.createElement('div');
-			d.textContent = text;
-			return d.innerHTML;
+			d.textContent = text == null ? '' : String(text);
+			return d.innerHTML
+				.replace(/"/g, '&quot;')
+				.replace(/'/g, '&#039;');
 		}
 
 		truncate(text, max) {
@@ -859,12 +867,14 @@
 		buildWidgetDOM() {
 			const color = this.config.settings?.primaryColor || '#2563eb';
 			const title = this.config.settings?.title || 'Asistente Virtual';
+			const greeting = this.config.settings?.greeting ?? '¡Hola! ¿En qué puedo ayudarte?';
+			const position = this.config.settings?.position === 'bottom-left' ? 'bottom-left' : 'bottom-right';
 
 			const w = document.createElement('div');
 			w.id = 'convoca-assistant-widget';
 			w.className = 'convoca-assistant-widget convoca-idle';
 			w.style.setProperty('--convoca-primary', color);
-			w.dataset.position = 'bottom-right';
+			w.dataset.position = position;
 
 			w.innerHTML = `
 				<button id="convoca-assistant-toggle" class="convoca-assistant-toggle"
@@ -878,15 +888,15 @@
 					</svg>
 				</button>
 				<div id="convoca-chat-container" class="convoca-chat-container" role="dialog"
-				     aria-label="${title}" aria-hidden="true" aria-modal="true">
+				     aria-label="${this.escapeHtml(title)}" aria-hidden="true" aria-modal="true">
 					<div class="convoca-chat-header">
-						<span class="convoca-chat-title">${title}</span>
+						<span class="convoca-chat-title">${this.escapeHtml(title)}</span>
 						<button class="convoca-chat-close" aria-label="Cerrar">&times;</button>
 					</div>
 					<div class="convoca-chat-messages" role="log" aria-live="polite"
 					     aria-relevant="additions" aria-atomic="false">
 						<div class="convoca-message convoca-message-bot">
-							${this.config.i18n?.greeting || '¡Hola! ¿En qué puedo ayudarte?'}
+							${this.escapeHtml(greeting)}
 						</div>
 					</div>
 					<div class="convoca-chat-suggestions"></div>
