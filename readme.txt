@@ -2,7 +2,7 @@
 Contributors: josecnr91
 Tags: chatbot, search, knowledge-base, support, privacy
 Requires at least: 6.4
-Tested up to: 7.2
+Tested up to: 7.1.3
 Requires PHP: 8.2
 Stable tag: 0.2.42
 License: GPL-2.0-or-later
@@ -28,7 +28,7 @@ The plugin automatically builds a JSON index of all your publishable content (po
 * **Built-in analytics** — Queries, resolution rate, average time, unanswered questions.
 * **GDPR friendly** — Anonymous logging (hashed User-Agent with site salt, no IP stored), page URLs stored without query string, daily retention cleanup (configurable, 90 days by default), option to disable logging.
 * **Shortcode included** — `[convoca_assistant]` to embed the chat anywhere.
-* **REST API** — 7 endpoints for integration with other applications.
+* **REST API** — 8 endpoints for integration with other applications.
 
 == Installation ==
 
@@ -82,6 +82,15 @@ Yes. If WooCommerce is active, you can enable products as a knowledge source fro
 
 == Changelog ==
 
+= 0.2.42 =
+* Fix: guardar Ajustes, Herramientas o Conocimiento ya no resetea los campos de las otras pantallas.
+* Fix: la retención de logs se programa a diario, la URL guardada pierde query string y fragmento, y la anonimización de IP/User-Agent queda siempre activada.
+* Fix: Convoca Core es de verdad opcional mediante un Logger local; la cabecera ya no exige el plugin hermano.
+* Fix: apagar el widget flotante deja de encolar su JavaScript; auto-apertura, posición y saludo llegan al DOM construido por JS y se escapan.
+* Fix: WooCommerce indexa productos como visitante anónimo, igual que las entradas.
+* Fix: las migraciones de esquema se ejecutan también fuera del panel y comparten versión con la cabecera.
+* Docs: versiones, límites de Ajustes, rutas REST, proveedores y soporte alineados con el código real.
+
 = 0.2.9 =
 * Nuevo, **apagado por defecto**: motor de búsqueda conmutable (`search_engine`: compuesto o fusión BM25 + RRF) y reordenación heurística del top-N. Los dos se midieron con un banco de pruebas reproducible y **ninguno de los dos supera al compuesto**, así que no se activan: el comportamiento del buscador no cambia.
 * Nuevo: arnés de calidad del buscador con corpus congelado y 34 consultas (`composer test:quality`), que corre en la integración continua.
@@ -125,7 +134,7 @@ Yes. If WooCommerce is active, you can enable products as a knowledge source fro
 * Automatic index from posts, pages, FAQs, KB, WooCommerce
 * Composite scoring algorithm (fuzzy + exact + synonyms + stemming + recency + weight)
 * Configurable synonyms and stop words
-* REST API with 7 endpoints and rate limiting
+* REST API with 8 endpoints and rate limiting
 * Complete admin panel (dashboard, knowledge, synonyms, analytics, settings)
 * Knowledge and configuration export/import
 * Dark mode, responsive, WCAG accessible
@@ -133,6 +142,9 @@ Yes. If WooCommerce is active, you can enable products as a knowledge source fro
 * No external dependencies (everything local)
 
 == Upgrade Notice ==
+
+= 0.2.42 =
+* Correcciones de configuración, privacidad del registro, widget, indexación WooCommerce y migraciones. Sin cambios de versión de esquema.
 
 = 0.2.9 =
 * Se añaden un motor de búsqueda alternativo y una reordenación heurística, ambos desactivados por defecto, y se arregla la versión de los assets. No hay cambios de comportamiento.

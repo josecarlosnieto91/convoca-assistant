@@ -99,8 +99,8 @@ class Statistics {
 			$ua_hash = wp_hash( substr( $user_agent, 0, 512 ) );
 		}
 
-		// `log_anonymous` ya no cambia lo que se guarda: siempre va el hash. La opción sigue mandando en
-		// el resto (la IP no se guarda nunca).
+		// El User-Agent se guarda siempre como hash con sal del sitio; la IP no se guarda nunca.
+		// `log_anonymous` se conserva en los ajustes como siempre activado (H-003).
 		unset( $settings );
 
 		$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery

@@ -4,27 +4,19 @@
 
 ### Documentation
 
-- **User Manual**: `MANUAL_USUARIO.md` with step-by-step guides
-- **API Reference**: REST endpoints are self-documenting at `/wp-json/convoca/v1/assistant/`
-- **Developer Guide**: `docs/DEVELOPER.md` for creating custom providers
+- **README**: `README.md` in the plugin repository (installation, settings, REST API, hooks)
+- **Wiki**: [docs.getconvoca.app/plugins/convoca-assistant](https://docs.getconvoca.app/plugins/convoca-assistant/)
+- **REST Reference**: endpoints are self-documenting at `/wp-json/convoca/v1/assistant/`
+- **Custom providers**: implement `Convoca\Assistant\Knowledge_Provider_Interface`; see `includes/providers/` for the bundled examples
 
 ### Community Support
 
 - **GitHub Issues**: [github.com/josecarlosnieto91/convoca-assistant](https://github.com/josecarlosnieto91/convoca-assistant) — bug reports and feature requests
 - **Discussions**: community forum at [getconvoca.app/community](https://getconvoca.app/community)
 
-### Priority Support (PRO License)
-
-PRO license holders receive priority support:
-
-- **Email**: hola@mg.getconvoca.app
-- **Response time**: within 24 hours (business days)
-- **Scope**: installation, configuration, troubleshooting, and bug fixes
-- **Exclusions**: custom development, third-party integrations, server administration
-
 ### Before You Submit a Request
 
-1. **Check the manual** — most questions are answered in `MANUAL_USUARIO.md`
+1. **Check the documentation** — README and the wiki cover installation and configuration
 2. **Search existing issues** — your problem may already be solved
 3. **Include details**:
    - Plugin name and version
