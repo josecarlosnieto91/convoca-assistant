@@ -88,7 +88,9 @@ class Logger {
 	 * @return void
 	 */
 	private static function local( string $nivel, string $mensaje, string $contexto ): void {
-		if ( ! defined( 'WP_DEBUG' ) || ! WP_DEBUG ) {
+		$depurar = defined( 'WP_DEBUG' ) ? (bool) constant( 'WP_DEBUG' ) : false;
+
+		if ( ! $depurar ) {
 			return;
 		}
 

@@ -11,6 +11,7 @@ namespace Convoca\Core {
 			public static function info( ...$args ): void {}
 			public static function error( ...$args ): void {}
 			public static function warning( ...$args ): void {}
+			public static function debug( ...$args ): void {}
 		}
 	}
 }
