@@ -52,7 +52,7 @@ namespace {
 
 	// Constantes del plugin (definidas en convoca-assistant.php en runtime).
 	define( 'CONVOCA_ASSISTANT_VERSION', '0.2.2' );
-	define( 'CONVOCA_ASSISTANT_DB_VERSION', '1.0.0' );
+	define( 'CONVOCA_ASSISTANT_DB_VERSION', '2026-10-31-1' );
 	define( 'CONVOCA_ASSISTANT_FILE', '/tmp/wp/wp-content/plugins/convoca-assistant/convoca-assistant.php' );
 	define( 'CONVOCA_ASSISTANT_DIR', '/tmp/wp/wp-content/plugins/convoca-assistant/' );
 	define( 'CONVOCA_ASSISTANT_URL', 'https://example.org/wp-content/plugins/convoca-assistant/' );

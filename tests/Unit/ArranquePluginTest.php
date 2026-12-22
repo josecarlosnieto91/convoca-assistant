@@ -146,7 +146,7 @@ class ArranquePluginTest extends TestCase
 		$this->assertSame(realpath(self::ARRANQUE), CONVOCA_ASSISTANT_FILE, 'el fichero principal es el que usan los ganchos de activación');
 		$this->assertStringEndsWith('/', CONVOCA_ASSISTANT_URL);
 		$this->assertSame(CONVOCA_ASSISTANT_URL . 'assets/', CONVOCA_ASSISTANT_ASSETS_URL, 'los assets cuelgan del plugin, no de una URL fija');
-		$this->assertSame('1.0.0', CONVOCA_ASSISTANT_DB_VERSION, 'la versión de esquema la lee Installer::maybe_upgrade');
+		$this->assertSame(\Convoca\Assistant\Installer::DB_VERSION, CONVOCA_ASSISTANT_DB_VERSION, 'la constante de esquema y Installer::DB_VERSION tienen que ser la misma (H-041)');
 	}
 
 	// ── plugins_loaded: el front no carga el panel ──────────────────────────────────
@@ -164,6 +164,18 @@ class ArranquePluginTest extends TestCase
 		foreach (['admin_menu', 'admin_enqueue_scripts', 'admin_notices', 'admin_post_convoca_assistant_import'] as $solo_panel) {
 			$this->assertNotContains($solo_panel, $ganchos, 'en el front no se engancha ' . $solo_panel . ': el panel entero se pagaría en cada visita');
 		}
+	}
+
+	public function test_las_migraciones_de_esquema_se_enganchan_fuera_del_panel(): void
+	{
+		$this->arrancar(false);
+
+		$en_init = $GLOBALS['convoca_as_acciones_lista']['init'] ?? [];
+		$this->assertContains(
+			[\Convoca\Assistant\Installer::class, 'maybe_upgrade'],
+			$en_init,
+			'un sitio que actualiza sin entrar en wp-admin tiene que migrar en front, cron o REST (H-041)'
+		);
 	}
 
 	public function test_en_el_panel_se_arranca_tambien_la_parte_de_administracion(): void
