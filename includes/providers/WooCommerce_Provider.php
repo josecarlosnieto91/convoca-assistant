@@ -339,9 +339,9 @@ class WooCommerce_Provider implements Knowledge_Provider_Interface {
 		}
 
 		try {
-			$raw     = get_the_content( null, false, $post );
-			$content = $this->clean_content( $raw ?? '' );
-			$content = mb_substr( $content, 0, $max_content );
+			$raw      = get_the_content( null, false, $post );
+			$content  = $this->clean_content( $raw ?? '' );
+			$content  = mb_substr( $content, 0, $max_content );
 			$extracto = (string) get_the_excerpt( $post );
 		} finally {
 			if ( 0 !== $usuario_previo ) {
