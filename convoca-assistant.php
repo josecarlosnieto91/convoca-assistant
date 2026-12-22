@@ -3,10 +3,9 @@
  * Plugin Name:       Convoca Assistant
  * Plugin URI:        https://getconvoca.app
  * Description:       Asistente conversacional local sin IA para WordPress. Busqueda difusa con Fuse.js sobre tu base de conocimiento. Sin APIs externas, sin cloud, compatible GDPR.
- * Version: 0.2.42
+ * Version: 0.2.43
  * Requires at least: 6.4
  * Requires PHP:      8.2
- * Requires Plugins:  convoca-core
  * Tested up to:      7.1.3
  * Author:            Jose Carlos Nieto Ramos
  * Author URI:        https://getconvoca.app
@@ -40,7 +39,7 @@ if ( ! defined( 'CONVOCA_ASSISTANT_VERSION' ) ) {
 	define( 'CONVOCA_ASSISTANT_VERSION', ! empty( $convoca_assistant_header['Version'] ) ? $convoca_assistant_header['Version'] : '0.2.16' );
 }
 if ( ! defined( 'CONVOCA_ASSISTANT_DB_VERSION' ) ) {
-	define( 'CONVOCA_ASSISTANT_DB_VERSION', '1.0.0' );
+	define( 'CONVOCA_ASSISTANT_DB_VERSION', Installer::DB_VERSION );
 }
 if ( ! defined( 'CONVOCA_ASSISTANT_FILE' ) ) {
 	define( 'CONVOCA_ASSISTANT_FILE', __FILE__ );
@@ -84,6 +83,11 @@ add_action(
 			// Run schema migrations on existing installs (no reactivation needed).
 			add_action( 'admin_init', array( Installer::class, 'maybe_upgrade' ) );
 		}
+
+		// También fuera del panel (front, cron y REST): una instalación que actualiza sin
+		// abrir wp-admin tiene que migrar igualmente (H-041). maybe_upgrade sale en una
+		// consulta de opción cuando ya está al día.
+		add_action( 'init', array( Installer::class, 'maybe_upgrade' ) );
 	}
 );
 

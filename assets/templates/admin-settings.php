@@ -8,6 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 	<form method="post" action="options.php">
 		<?php settings_fields( 'convoca_assistant' ); ?>
+		<input type="hidden" name="convoca_assistant_settings[_screen]" value="ajustes" />
 		<?php $settings = Convoca\Assistant\Settings::get_all(); ?>
 
 		<div class="convoca-admin-card">
@@ -70,7 +71,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				</tr>
 				<tr>
 					<th scope="row"><?php esc_html_e( 'Máx. resultados', 'convoca-assistant' ); ?></th>
-					<td><input type="number" name="convoca_assistant_settings[search_max_results]" value="<?php echo esc_attr( $settings['search_max_results'] ); ?>" min="1" max="50" /></td>
+					<td><input type="number" name="convoca_assistant_settings[search_max_results]" value="<?php echo esc_attr( $settings['search_max_results'] ); ?>" min="1" max="100" /></td>
 				</tr>
 				<tr>
 					<th scope="row"><?php esc_html_e( 'Umbral Fuse.js', 'convoca-assistant' ); ?></th>
@@ -104,20 +105,20 @@ if ( ! defined( 'ABSPATH' ) ) {
 						</label>
 						<p>
 							<label>peso <input type="number" name="convoca_assistant_settings[search_rerank_weight]" value="<?php echo esc_attr( $settings['search_rerank_weight'] ?? 0.5 ); ?>" step="0.05" min="0" max="1" /></label>
-							<label>profundidad <input type="number" name="convoca_assistant_settings[search_rerank_depth]" value="<?php echo esc_attr( $settings['search_rerank_depth'] ?? 20 ); ?>" step="1" min="1" max="50" /></label>
+							<label>profundidad <input type="number" name="convoca_assistant_settings[search_rerank_depth]" value="<?php echo esc_attr( $settings['search_rerank_depth'] ?? 20 ); ?>" step="1" min="1" max="200" /></label>
 						</p>
 						<p class="description"><?php esc_html_e( 'Apagado por defecto. Se midió: sube el nDCG@5 y no empeora ninguna consulta, pero está pendiente de tu revisión del set antes de plantearlo como opción de producción.', 'convoca-assistant' ); ?></p>
 					</td>
 				</tr>
 				<tr>
 					<th scope="row"><?php esc_html_e( 'Distancia Fuse.js', 'convoca-assistant' ); ?></th>
-					<td><input type="number" name="convoca_assistant_settings[search_fuse_distance]" value="<?php echo esc_attr( $settings['search_fuse_distance'] ); ?>" min="0" max="500" /></td>
+					<td><input type="number" name="convoca_assistant_settings[search_fuse_distance]" value="<?php echo esc_attr( $settings['search_fuse_distance'] ); ?>" min="0" max="200" /></td>
 				</tr>
 				<tr>
 					<th scope="row"><?php esc_html_e( 'Umbral respuesta directa', 'convoca-assistant' ); ?></th>
 					<td>
 						<input type="number" name="convoca_assistant_settings[direct_threshold]" value="<?php echo esc_attr( $settings['direct_threshold'] ); ?>" step="0.05" min="0" max="1" />
-						<span class="description"><?php esc_html_e( 'Score mínimo para responder directamente con una fuente prioritaria en vez de listar fuentes (0.55 por defecto).', 'convoca-assistant' ); ?></span>
+						<span class="description"><?php esc_html_e( 'Score mínimo para responder directamente con una fuente prioritaria en vez de listar fuentes (0.40 por defecto).', 'convoca-assistant' ); ?></span>
 					</td>
 				</tr>
 				<tr>
@@ -170,7 +171,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<tr>
 					<th scope="row"><?php esc_html_e( 'Boost de prioridad', 'convoca-assistant' ); ?></th>
 					<td>
-						<input type="number" name="convoca_assistant_settings[priority_boost]" value="<?php echo esc_attr( $settings['priority_boost'] ); ?>" step="0.05" min="1" max="3" />
+						<input type="number" name="convoca_assistant_settings[priority_boost]" value="<?php echo esc_attr( $settings['priority_boost'] ); ?>" step="0.05" min="0" max="10" />
 						<span class="description"><?php esc_html_e( 'Multiplicador de score para los tipos prioritarios (1.35 por defecto).', 'convoca-assistant' ); ?></span>
 					</td>
 				</tr>
@@ -193,7 +194,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<tr>
 					<th scope="row"><?php esc_html_e( 'Longitud máxima de respuesta', 'convoca-assistant' ); ?></th>
 					<td>
-						<input type="number" name="convoca_assistant_settings[answer_max_length]" value="<?php echo esc_attr( $settings['answer_max_length'] ); ?>" min="100" max="2000" step="50" />
+						<input type="number" name="convoca_assistant_settings[answer_max_length]" value="<?php echo esc_attr( $settings['answer_max_length'] ); ?>" min="50" max="10000" step="50" />
 						<span class="description"><?php esc_html_e( 'Caracteres mostrados por respuesta en el chat (600 por defecto).', 'convoca-assistant' ); ?></span>
 					</td>
 				</tr>
@@ -209,11 +210,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 				</tr>
 				<tr>
 					<th scope="row"><?php esc_html_e( 'Anonimizar IP/UA', 'convoca-assistant' ); ?></th>
-					<td><input type="checkbox" name="convoca_assistant_settings[log_anonymous]" value="1" <?php checked( $settings['log_anonymous'] ); ?> /></td>
+					<td>
+						<input type="checkbox" name="convoca_assistant_settings[log_anonymous]" value="1" <?php checked( true ); ?> disabled="disabled" />
+						<span class="description"><?php esc_html_e( 'Siempre activado: la IP y el User-Agent se guardan solo como hash con sal del sitio.', 'convoca-assistant' ); ?></span>
+					</td>
 				</tr>
 				<tr>
 					<th scope="row"><?php esc_html_e( 'Retención (días)', 'convoca-assistant' ); ?></th>
-					<td><input type="number" name="convoca_assistant_settings[log_retention_days]" value="<?php echo esc_attr( $settings['log_retention_days'] ); ?>" min="1" max="365" /></td>
+					<td><input type="number" name="convoca_assistant_settings[log_retention_days]" value="<?php echo esc_attr( $settings['log_retention_days'] ); ?>" min="1" max="3650" /></td>
 				</tr>
 			</table>
 		</div>

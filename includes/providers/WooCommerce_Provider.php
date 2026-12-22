@@ -329,16 +329,32 @@ class WooCommerce_Provider implements Knowledge_Provider_Interface {
 	 * @return array<string, mixed>
 	 */
 	private function build_entry( \WP_Post $post, int $max_content ): array {
-		$raw     = get_the_content( null, false, $post );
-		$content = $this->clean_content( $raw ?? '' );
-		$content = mb_substr( $content, 0, $max_content );
+		// Se indexa como visitante anónimo, igual que Posts_Provider (assistant#73): si el
+		// admin regenera desde el panel, los filtros de membresía/rol no deben meter texto
+		// restringido en un índice que se sirve sin autenticación (H-040).
+		$usuario_previo = get_current_user_id();
+
+		if ( 0 !== $usuario_previo ) {
+			wp_set_current_user( 0 );
+		}
+
+		try {
+			$raw      = get_the_content( null, false, $post );
+			$content  = $this->clean_content( $raw ?? '' );
+			$content  = mb_substr( $content, 0, $max_content );
+			$extracto = (string) get_the_excerpt( $post );
+		} finally {
+			if ( 0 !== $usuario_previo ) {
+				wp_set_current_user( $usuario_previo );
+			}
+		}
 
 		return array(
 			'id'         => $post->ID,
 			'type'       => 'product',
 			'title'      => $post->post_title,
 			'content'    => $content,
-			'excerpt'    => $this->clean_content( (string) get_the_excerpt( $post ) ),
+			'excerpt'    => $this->clean_content( $extracto ),
 			'url'        => get_permalink( $post ),
 			'thumbnail'  => get_the_post_thumbnail_url( $post, 'thumbnail' ) ? get_the_post_thumbnail_url( $post, 'thumbnail' ) : '',
 			'categories' => $this->get_term_names( $post->ID, 'product_cat' ),

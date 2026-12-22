@@ -7,8 +7,6 @@
 
 namespace Convoca\Assistant;
 
-use Convoca\Core\Logger;
-
 // phpcs:disable Generic.Files.LineLength -- @phpstan-type debe declararse en una sola línea.
 /**
  * Builds, caches, and maintains the searchable knowledge index from
@@ -238,7 +236,7 @@ class Indexer {
 			// No se anida: dos reconstrucciones a la vez escriben el mismo `index.json` y la segunda gana.
 			array_pop( self::$pila_dirty );
 
-			\Convoca\Core\Logger::warning(
+			Logger::warning(
 				'Regeneración del índice ya en curso; se descarta la segunda (' . $nivel . ').',
 				'Assistant/Indexer'
 			);
@@ -654,7 +652,7 @@ class Indexer {
 			// Y no se borra fuera de `uploads/`: `glob` sobre un directorio mal resuelto podría traer
 			// ficheros de otro sitio.
 			if ( ! self::es_fichero_del_indice( $fichero, $dir ) ) {
-				\Convoca\Core\Logger::warning( 'Se descarta borrar un fichero fuera del directorio del índice: ' . $fichero, 'Assistant/Indexer' );
+				Logger::warning( 'Se descarta borrar un fichero fuera del directorio del índice: ' . $fichero, 'Assistant/Indexer' );
 				continue;
 			}
 
@@ -662,7 +660,7 @@ class Indexer {
 
 			// `wp_delete_file()` no dice si pudo: se comprueba después.
 			if ( file_exists( $fichero ) ) {
-				\Convoca\Core\Logger::warning( 'No se pudo borrar ' . $fichero . '; el índice puede quedar obsoleto.', 'Assistant/Indexer' );
+				Logger::warning( 'No se pudo borrar ' . $fichero . '; el índice puede quedar obsoleto.', 'Assistant/Indexer' );
 			}
 		}
 	}

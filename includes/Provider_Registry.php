@@ -143,7 +143,7 @@ class Provider_Registry {
 		$protegida = '' !== (string) $post->post_password;
 
 		if ( 'publish' !== $post->post_status || $protegida ) {
-			\Convoca\Core\Logger::warning(
+			Logger::warning(
 				sprintf(
 					'Entrada #%d fuera del índice público: estado «%s»%s.',
 					$id,

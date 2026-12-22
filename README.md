@@ -6,12 +6,12 @@ Búsqueda difusa con Fuse.js sobre tu base de conocimiento. Sin APIs externas, s
 
 ## Versión
 
-0.2.4
+0.2.43
 
 ## Requisitos
 
 - WordPress 6.4+
-- PHP 8.1+
+- PHP 8.2+
 - Convoca Core (opcional — fallback a Logger local)
 
 ## Instalación
@@ -71,6 +71,13 @@ curl -X POST https://tudominio.com/wp-json/convoca/v1/assistant/search \
 | `widget_primary_color` | Color primario del widget | `#2563eb` |
 | `widget_position` | Posición del widget | `bottom-right` |
 
+### Privacidad del registro
+
+- IP y User-Agent nunca se guardan en claro: se usa un hash con la sal del sitio.
+- La URL de la página se guarda sin query string ni fragmento.
+- La retención (`log_retention_days`, 90 días por defecto) se aplica a diario mediante el cron `convoca_assistant_log_cleanup`.
+- El registro se puede desactivar en Ajustes o vaciar con el endpoint `clear-logs`.
+
 ### Sinónimos
 
 Los sinónimos por defecto incluyen:
@@ -98,29 +105,29 @@ convoca-assistant/
 │   │   ├── assistant-chat.js     # Motor de búsqueda y chat (Fuse.js + expansión)
 │   │   ├── assistant-session.js  # Memoria de sesión en localStorage
 │   │   ├── assistant-widget.js   # Widget flotante (UI)
-│   │   ├── assistant-admin.js    # Panel de administración
 │   │   └── lib/fuse.bundle.js    # Fuse.js (búsqueda difusa)
-│   └── templates/            # Plantillas HTML del widget
+│   └── templates/            # Plantillas PHP del widget y del panel
 ├── includes/
-│   ├── class-indexer.php         # Generación del índice JSON
-│   ├── class-searcher.php        # Motor de búsqueda server-side
-│   ├── class-rest-controller.php # API REST
-│   ├── class-widget.php          # Widget y shortcodes
-│   ├── class-admin.php           # Panel de administración
-│   ├── class-settings.php        # Opciones y configuración
-│   ├── class-knowledge-base.php  # CPT y taxonomías
-│   ├── class-statistics.php      # Estadísticas y logging
-│   ├── class-synonyms.php        # Gestión de sinónimos
-│   ├── class-export-import.php   # Import/Export
-│   ├── class-graph-builder.php   # Grafo de conocimiento
+│   ├── Indexer.php           # Generación del índice JSON
+│   ├── Searcher.php          # Motor de búsqueda server-side
+│   ├── REST_Controller.php   # API REST
+│   ├── Widget.php            # Widget y shortcode
+│   ├── Admin.php             # Panel de administración
+│   ├── Settings.php          # Opciones y configuración
+│   ├── Knowledge_Base.php    # CPT y taxonomías
+│   ├── Statistics.php        # Estadísticas y logging
+│   ├── Synonyms.php          # Gestión de sinónimos
+│   ├── Export_Import.php     # Import/Export
+│   ├── Graph_Builder.php     # Grafo de conocimiento
+│   ├── Logger.php            # Adaptador de registro (Core opcional)
+│   ├── Installer.php         # Activación y migraciones de esquema
 │   └── providers/
-│       ├── class-knowledge-provider-interface.php
-│       ├── class-provider-registry.php
-│       ├── class-posts-provider.php
-│       ├── class-pages-provider.php
-│       ├── class-faq-provider.php
-│       ├── class-taxonomies-provider.php
-│       └── class-shortcodes-provider.php
+│       ├── Knowledge_Provider_Interface.php
+│       ├── FAQ_Provider.php
+│       ├── KB_Provider.php
+│       ├── Pages_Provider.php
+│       ├── Posts_Provider.php
+│       └── WooCommerce_Provider.php
 ├── convoca-assistant.php      # Plugin principal
 ├── CHANGELOG.md
 └── README.md
@@ -133,10 +140,10 @@ El sistema de providers permite extender las fuentes de conocimiento:
 | Provider | Fuente | Prioridad |
 |----------|--------|-----------|
 | FAQ_Provider | CPT `convoca_faq` | Alta |
+| KB_Provider | CPT `convoca_kb` | Alta |
 | Pages_Provider | Páginas publicadas | Media |
 | Posts_Provider | Entradas publicadas | Media |
-| Taxonomies_Provider | Taxonomy archive descriptions | Baja |
-| Shortcodes_Provider | Shortcodes registrados | Baja |
+| WooCommerce_Provider | Productos publicados (si WooCommerce está activo) | Media |
 
 Para crear un provider personalizado, implementa `Knowledge_Provider_Interface`.
 
@@ -163,7 +170,7 @@ El asistente detecta automáticamente saludos y responde sin buscar en la KB:
 |------|------|-------------|
 | `convoca_assistant_regenerate` | action | Regenerar índice (cron) |
 | `convoca_assistant_regenerate_now` | action | Regenerar índice de inmediato |
-| `convoca_assistant_log_cleanup` | action | Limpieza de logs (cron) |
+| `convoca_assistant_log_cleanup` | action | Limpieza diaria de logs según la retención |
 
 Shortcode disponible: `[convoca_assistant]`.
 

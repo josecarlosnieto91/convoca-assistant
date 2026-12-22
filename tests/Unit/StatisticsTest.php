@@ -213,6 +213,71 @@ class StatisticsTest extends TestCase
         $this->assertCount(0, Statistics::get_unanswered(0), 'un límite de cero no devuelve nada');
     }
 
+    // ── retención programada y privacidad (H-003) ──────────────────────────────────
+
+    public function test_init_programa_la_limpieza_diaria_y_se_autorrepara(): void
+    {
+        $GLOBALS['_assistant_cron'] = [];
+
+        Statistics::init();
+
+        $this->assertArrayHasKey(
+            'convoca_assistant_log_cleanup',
+            $GLOBALS['_assistant_cron'],
+            'sin evento programado la retención no se ejecuta nunca'
+        );
+        $this->assertNotFalse(wp_next_scheduled('convoca_assistant_log_cleanup'));
+
+        $programado = $GLOBALS['_assistant_cron']['convoca_assistant_log_cleanup'];
+        Statistics::init();
+
+        $this->assertSame(
+            $programado,
+            $GLOBALS['_assistant_cron']['convoca_assistant_log_cleanup'],
+            'si ya está programado no se duplica ni se reinicia'
+        );
+    }
+
+    public function test_la_url_se_guarda_sin_query_string_ni_fragmento(): void
+    {
+        $this->ajustes(['log_enabled' => 1]);
+
+        Statistics::log(
+            'consulta',
+            null,
+            false,
+            0.0,
+            false,
+            5,
+            'Mozilla/5.0',
+            'https://example.test/faq?email=hola@example.test&tel=600111222#seccion'
+        );
+
+        $guardada = $GLOBALS['wpdb']->inserts[0][1]['page_url'];
+
+        $this->assertSame('https://example.test/faq', $guardada, 'la query string puede llevar datos personales y no se guarda');
+        $this->assertStringNotContainsString('hola@example.test', $guardada);
+        $this->assertStringNotContainsString('600111222', $guardada);
+    }
+
+    public function test_el_ajuste_de_anonimizacion_no_se_puede_desactivar(): void
+    {
+        $GLOBALS['_assistant_options']['convoca_assistant_settings'] = ['log_anonymous' => true];
+
+        $salida = \Convoca\Assistant\Settings::sanitize(
+            [
+                '_screen'       => 'ajustes',
+                'log_enabled'   => '1',
+                'log_anonymous' => '0',
+            ]
+        );
+
+        $this->assertTrue($salida['log_anonymous'], 'IP y UA se anonimizan siempre: el ajuste muerto no puede volver a false');
+
+        $html = (string) file_get_contents(dirname(__DIR__, 2) . '/assets/templates/admin-settings.php');
+        $this->assertStringContainsString('disabled="disabled"', $html, 'el panel no puede ofrecer apagar la anonimización');
+    }
+
     // ── limpieza ────────────────────────────────────────────────────────────────────
 
     public function test_la_limpieza_usa_la_retencion_configurada(): void

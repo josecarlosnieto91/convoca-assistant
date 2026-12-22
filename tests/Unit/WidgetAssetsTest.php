@@ -179,6 +179,69 @@ class WidgetAssetsTest extends TestCase
         $this->assertSame(['convoca_kb'], $datos['settings']['priorityTypes']);
     }
 
+    // ── widget apagado y opciones del front (H-038) ─────────────────────────────────
+
+    public function test_con_el_widget_apagado_no_se_encola_ni_se_localiza_nada(): void
+    {
+        $this->ajustes(['widget_enabled' => 0]);
+
+        Widget::enqueue_assets();
+
+        $this->assertSame([], $GLOBALS['convoca_as_registrados'], 'apagado no se carga el motor');
+        $this->assertSame([], $GLOBALS['convoca_as_scripts'], 'ni siquiera el JS del widget, que reconstruiría el botón');
+        $this->assertSame([], $GLOBALS['convoca_as_estilos']);
+        $this->assertSame([], $GLOBALS['convoca_as_localizados']);
+    }
+
+    public function test_con_el_widget_apagado_pero_shortcode_embebido_si_se_carga(): void
+    {
+        $this->ajustes(['widget_enabled' => 0]);
+        $GLOBALS['convoca_as_post'] = (object) [
+            'ID' => 6,
+            'post_content' => 'Texto [convoca_assistant] embebido',
+        ];
+
+        Widget::enqueue_assets();
+
+        $encolados = array_keys($GLOBALS['convoca_as_scripts']);
+        $this->assertContains('convoca-assistant-widget', $encolados, 'el chat embebido sigue necesitando el JS');
+        $this->assertContains('convoca-assistant-chat', $encolados);
+        $datos = $GLOBALS['convoca_as_localizados']['convocaAssistant'];
+        $this->assertFalse($datos['settings']['enabled'], 'el JS tiene que saber que no debe pintar el botón flotante');
+    }
+
+    public function test_las_opciones_de_auto_apertura_posicion_y_saludo_llegan_al_js(): void
+    {
+        $this->ajustes([
+            'widget_enabled' => 1,
+            'widget_auto_open' => 'scroll',
+            'widget_auto_open_scroll' => 35,
+            'widget_position' => 'bottom-left',
+            'widget_greeting' => 'Hola desde Ajustes',
+        ]);
+
+        Widget::enqueue_assets();
+
+        $datos = $GLOBALS['convoca_as_localizados']['convocaAssistant']['settings'];
+        $this->assertTrue($datos['enabled']);
+        $this->assertSame('scroll', $datos['autoOpen']);
+        $this->assertSame(35, $datos['autoOpenScroll']);
+        $this->assertSame('bottom-left', $datos['position']);
+        $this->assertSame('Hola desde Ajustes', $datos['greeting']);
+    }
+
+    public function test_el_js_respeta_apagado_posicion_saludo_y_escapa_al_construir(): void
+    {
+        $js = (string) file_get_contents(dirname(__DIR__, 2) . '/assets/js/assistant-widget.js');
+
+        $this->assertStringContainsString("this.config.settings?.enabled", $js, 'el JS no puede construir el DOM si el widget está apagado');
+        $this->assertStringContainsString("this.config.settings?.position", $js, 'la posición configurada llega al DOM construido por JS');
+        $this->assertStringContainsString("this.config.settings?.greeting", $js, 'el saludo configurado llega al DOM construido por JS');
+        $this->assertStringNotContainsString("this.config.i18n?.greeting", $js, 'i18n no tiene greeting: el saludo se perdía');
+        $this->assertStringContainsString('escapeHtml(title)', $js, 'título y saludo se escapan al montar el HTML');
+        $this->assertStringContainsString('escapeHtml(greeting)', $js);
+    }
+
     // ── el botón flotante ──────────────────────────────────────────────────────────
 
     public function test_el_boton_no_se_pinta_si_el_widget_esta_apagado(): void

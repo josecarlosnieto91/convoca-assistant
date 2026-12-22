@@ -979,6 +979,10 @@ namespace {
 		 * @return string
 		 */
 		function get_the_content( $a = null, $b = false, $post = null ) {
+			// Se apunta con qué usuario se lee: el índice público tiene que construirse como
+			// visitante anónimo aunque lo regenere un administrador (assistant#73, H-040).
+			$GLOBALS['convoca_as_usuario_al_leer'] = get_current_user_id();
+
 			return (string) ( is_object( $post ) ? ( $post->post_content ?? '' ) : '' );
 		}
 	}
@@ -990,6 +994,8 @@ namespace {
 		 * @return string
 		 */
 		function get_the_excerpt( $post = null ) {
+			$GLOBALS['convoca_as_usuario_al_leer_extracto'] = get_current_user_id();
+
 			return (string) ( is_object( $post ) ? ( $post->post_excerpt ?? '' ) : '' );
 		}
 	}

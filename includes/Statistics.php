@@ -27,6 +27,22 @@ class Statistics {
 	 */
 	public static function init(): void {
 		add_action( 'convoca_assistant_log_cleanup', array( __CLASS__, 'cleanup' ) );
+		// La retención configurable no se aplicaba nunca: el hook estaba enganchado pero
+		// nadie programaba el evento (H-003). Se autorrepara como el cron del índice.
+		self::schedule_cleanup_cron();
+	}
+
+	/**
+	 * Programa la limpieza diaria de logs si no está ya programada.
+	 *
+	 * @return bool True si quedó programada (o ya lo estaba).
+	 */
+	public static function schedule_cleanup_cron(): bool {
+		if ( wp_next_scheduled( 'convoca_assistant_log_cleanup' ) ) {
+			return true;
+		}
+
+		return wp_schedule_event( time(), 'daily', 'convoca_assistant_log_cleanup' );
 	}
 
 	/**
@@ -83,8 +99,8 @@ class Statistics {
 			$ua_hash = wp_hash( substr( $user_agent, 0, 512 ) );
 		}
 
-		// `log_anonymous` ya no cambia lo que se guarda: siempre va el hash. La opción sigue mandando en
-		// el resto (la IP no se guarda nunca).
+		// El User-Agent se guarda siempre como hash con sal del sitio; la IP no se guarda nunca.
+		// `log_anonymous` se conserva en los ajustes como siempre activado (H-003).
 		unset( $settings );
 
 		$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
@@ -99,7 +115,7 @@ class Statistics {
 				'score'           => $score,
 				'clicked'         => $clicked ? 1 : 0,
 				'query_time_ms'   => null === $time_ms ? 0 : $time_ms,
-				'page_url'        => $page_url ? esc_url_raw( $page_url ) : '',
+				'page_url'        => self::url_sin_query( $page_url ),
 				'user_agent_hash' => $ua_hash,
 				// Explicit UTC: analytics/cleanup filter with gmdate(), so never rely on
 				// the DB server default (which follows the server timezone, not UTC).
@@ -107,6 +123,27 @@ class Statistics {
 			),
 			array( '%s', '%s', '%d', '%d', '%f', '%d', '%d', '%s', '%s', '%s' )
 		);
+	}
+
+	/**
+	 * Deja la URL sin query string ni fragmento.
+	 *
+	 * La query string de la página que hace la consulta puede llevar correo, teléfono
+	 * o cualquier dato personal; para la analítica solo hace falta la ruta (H-003).
+	 *
+	 * @param string|null $url URL recibida.
+	 * @return string URL limpia.
+	 */
+	private static function url_sin_query( ?string $url ): string {
+		$url = trim( (string) $url );
+
+		if ( '' === $url ) {
+			return '';
+		}
+
+		$limpia = preg_replace( '/[?#].*$/', '', $url );
+
+		return esc_url_raw( is_string( $limpia ) ? $limpia : $url );
 	}
 
 	/**

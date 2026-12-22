@@ -56,6 +56,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<h2><?php esc_html_e( 'Debug', 'convoca-assistant' ); ?></h2>
 		<form method="post" action="options.php">
 			<?php settings_fields( 'convoca_assistant' ); ?>
+			<input type="hidden" name="convoca_assistant_settings[_screen]" value="tools" />
 			<?php $settings = Convoca\Assistant\Settings::get_all(); ?>
 			<table class="form-table">
 				<tr>

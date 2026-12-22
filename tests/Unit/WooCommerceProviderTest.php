@@ -179,6 +179,32 @@ class WooCommerceProviderTest extends TestCase
         $this->assertSame('2026-01-02 10:00:00', $entrada['modified']);
     }
 
+    /**
+     * El producto se indexa como visitante anónimo y se restaura el usuario al salir (H-040).
+     */
+    public function test_el_producto_se_indexa_como_anonimo_y_se_restaura_el_usuario(): void
+    {
+        $GLOBALS['convoca_as_usuario'] = 7;
+        unset($GLOBALS['convoca_as_usuario_al_leer'], $GLOBALS['convoca_as_usuario_al_leer_extracto']);
+
+        $post = $this->post([
+            'ID' => 23,
+            'post_title' => 'Producto restringido',
+            'post_content' => 'Texto del producto',
+            'post_excerpt' => 'Extracto del producto',
+            'post_date' => '2026-01-01 10:00:00',
+            'post_modified' => '2026-01-01 10:00:00',
+        ]);
+
+        $this->privado('build_entry', [$post, 5000]);
+
+        $this->assertSame(0, $GLOBALS['convoca_as_usuario_al_leer'], 'el contenido se lee como visitante, no como el admin que regenera');
+        $this->assertSame(0, $GLOBALS['convoca_as_usuario_al_leer_extracto'], 'el extracto también');
+        $this->assertSame(7, $GLOBALS['convoca_as_usuario'], 'y se devuelve el usuario al terminar');
+
+        $GLOBALS['convoca_as_usuario'] = 0;
+    }
+
     public function test_el_contenido_se_recorta_al_limite_del_indice(): void
     {
         $post = $this->post([
