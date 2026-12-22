@@ -19,6 +19,52 @@ class Settings {
 	private const OPTION_NAME = 'convoca_assistant_settings';
 
 	/**
+	 * Casillas del option que se sanean como booleanos.
+	 */
+	private const CHECKBOXES = array(
+		'widget_enabled',
+		'source_post',
+		'source_page',
+		'source_convoca_faq',
+		'source_convoca_kb',
+		'source_woocommerce',
+		'search_fallback',
+		'index_auto_regenerate',
+		'index_compress',
+		'log_anonymous',
+		'log_enabled',
+		'maintenance_mode',
+		'debug_mode',
+		'search_rerank',
+	);
+
+	/**
+	 * Casillas que manda cada pantalla (marca `_screen`): una casilla ausente en un envío con
+	 * marca solo significa «desmarcada» en la pantalla que la contiene (H-002).
+	 */
+	private const CHECKBOXES_POR_PANTALLA = array(
+		'ajustes'   => array(
+			'widget_enabled',
+			'source_post',
+			'source_page',
+			'source_convoca_faq',
+			'source_convoca_kb',
+			'search_fallback',
+			'search_rerank',
+			'log_enabled',
+			'maintenance_mode',
+		),
+		'tools'     => array( 'debug_mode' ),
+		'knowledge' => array(
+			'source_post',
+			'source_page',
+			'source_convoca_faq',
+			'source_convoca_kb',
+			'source_woocommerce',
+		),
+	);
+
+	/**
 	 * Initialize hooks.
 	 *
 	 * @return void
@@ -105,62 +151,7 @@ class Settings {
 			: '';
 		unset( $input['_screen'] );
 
-		$checkboxes = array(
-			'widget_enabled',
-			'source_post',
-			'source_page',
-			'source_convoca_faq',
-			'source_convoca_kb',
-			'source_woocommerce',
-			'search_fallback',
-			'index_auto_regenerate',
-			'index_compress',
-			'log_anonymous',
-			'log_enabled',
-			'maintenance_mode',
-			'debug_mode',
-			'search_rerank',
-		);
-
-		$checkboxes_por_pantalla = array(
-			'ajustes'   => array(
-				'widget_enabled',
-				'source_post',
-				'source_page',
-				'source_convoca_faq',
-				'source_convoca_kb',
-				'search_fallback',
-				'search_rerank',
-				'log_enabled',
-				'maintenance_mode',
-			),
-			'tools'     => array( 'debug_mode' ),
-			'knowledge' => array(
-				'source_post',
-				'source_page',
-				'source_convoca_faq',
-				'source_convoca_kb',
-				'source_woocommerce',
-			),
-		);
-
-		if ( isset( $checkboxes_por_pantalla[ $pantalla ] ) ) {
-			foreach ( $checkboxes_por_pantalla[ $pantalla ] as $cb ) {
-				$output[ $cb ] = ! empty( $input[ $cb ] );
-			}
-
-			if ( 'ajustes' === $pantalla && ! array_key_exists( 'priority_types', $input ) ) {
-				$output['priority_types'] = $defaults['priority_types'];
-			}
-		} else {
-			// Sin marca (API, importación o un formulario antiguo): solo se tocan las
-			// casillas presentes; las ausentes conservan su valor guardado.
-			foreach ( $checkboxes as $cb ) {
-				if ( array_key_exists( $cb, $input ) ) {
-					$output[ $cb ] = ! empty( $input[ $cb ] );
-				}
-			}
-		}
+		$output = self::sanear_checkboxes( $output, $input, $pantalla, $defaults );
 
 		// IP y User-Agent se anonimizan siempre (hash con sal del sitio): el antiguo
 		// ajuste no tenía efecto y no se puede desactivar (H-003).
@@ -299,6 +290,39 @@ class Settings {
 		'log_retention_days'      => array( 1, 3650 ),
 		'widget_auto_open_scroll' => array( 0, 10000 ),
 	);
+
+	/**
+	 * Casillas de las tres pantallas: cada formulario manda su marca y solo se tocan las suyas.
+	 *
+	 * @param array<string, mixed> $output   Valores que se van a guardar.
+	 * @param array<string, mixed> $input    Entrada del formulario.
+	 * @param string               $pantalla Marca `_screen` ya saneada (vacía si no viene).
+	 * @param array<string, mixed> $defaults Valores por defecto.
+	 * @return array<string, mixed>
+	 */
+	private static function sanear_checkboxes( array $output, array $input, string $pantalla, array $defaults ): array {
+		if ( isset( self::CHECKBOXES_POR_PANTALLA[ $pantalla ] ) ) {
+			foreach ( self::CHECKBOXES_POR_PANTALLA[ $pantalla ] as $cb ) {
+				$output[ $cb ] = ! empty( $input[ $cb ] );
+			}
+
+			if ( 'ajustes' === $pantalla && ! array_key_exists( 'priority_types', $input ) ) {
+				$output['priority_types'] = $defaults['priority_types'];
+			}
+
+			return $output;
+		}
+
+		// Sin marca (API, importación o un formulario antiguo): solo se tocan las casillas
+		// presentes; las ausentes conservan su valor guardado.
+		foreach ( self::CHECKBOXES as $cb ) {
+			if ( array_key_exists( $cb, $input ) ) {
+				$output[ $cb ] = ! empty( $input[ $cb ] );
+			}
+		}
+
+		return $output;
+	}
 
 	/**
 	 * Acota un número a su rango, o devuelve el valor por defecto si no hay rango.
