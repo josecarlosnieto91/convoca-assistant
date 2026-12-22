@@ -1,3 +1,15 @@
+## [0.2.43] — 2026-12-22
+
+### Corregido
+
+- **H-002** — Guardar una pantalla de Ajustes resetea los campos que no están en ese formulario
+- **H-003** — La retención de logs no se ejecuta y el registro guarda consultas y URLs en claro
+- **H-004** — Dependencia real de convoca-core pese a documentarse como opcional
+- **H-038** — Desactivar el widget o activar su auto-apertura no tiene efecto en el front
+- **H-040** — WooCommerce indexa con el usuario actual, a diferencia de Posts_Provider
+- **H-041** — Las migraciones de esquema sólo corren en admin_init; instalaciones actualizadas sin panel no migran
+- **H-043** — Documentación, Ajustes y versiones se contradicen
+
 ## [0.2.42] — 2026-12-11
 
 ### Cambiado

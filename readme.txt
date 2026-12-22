@@ -4,7 +4,7 @@ Tags: chatbot, search, knowledge-base, support, privacy
 Requires at least: 6.4
 Tested up to: 7.1.3
 Requires PHP: 8.2
-Stable tag: 0.2.42
+Stable tag: 0.2.43
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -81,6 +81,9 @@ Yes. If WooCommerce is active, you can enable products as a knowledge source fro
 5. Widget settings
 
 == Changelog ==
+
+= 0.2.43 =
+* Correcciones de la auditoría de seguridad y calidad: 7 hallazgos (H-002, H-003, H-004, H-038, H-040, H-041, H-043).
 
 = 0.2.42 =
 * Fix: guardar Ajustes, Herramientas o Conocimiento ya no resetea los campos de las otras pantallas.

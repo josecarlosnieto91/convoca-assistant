@@ -6,7 +6,7 @@ Búsqueda difusa con Fuse.js sobre tu base de conocimiento. Sin APIs externas, s
 
 ## Versión
 
-0.2.42
+0.2.43
 
 ## Requisitos
 
