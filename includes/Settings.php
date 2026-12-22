@@ -92,9 +92,19 @@ class Settings {
 	 */
 	public static function sanitize( array $input ): array {
 		$defaults = Installer::default_settings();
-		$output   = $defaults;
+		// Partimos de lo guardado, no de los valores por defecto: las tres pantallas
+		// (Ajustes, Herramientas y Conocimiento) comparten el mismo option y cada una
+		// envía solo su subconjunto de campos. Si se partiese de los defaults, guardar
+		// una pantalla borraría lo configurado en las otras (H-002).
+		$output = self::get_all();
 
-		// Checkboxes: ausentes del form = false (no aplicar default true al guardar).
+		// Cada formulario manda su marca para saber qué casillas le pertenecen: una
+		// casilla ausente solo significa «desmarcada» en el formulario que la contiene.
+		$pantalla = isset( $input['_screen'] ) && is_string( $input['_screen'] )
+			? sanitize_key( $input['_screen'] )
+			: '';
+		unset( $input['_screen'] );
+
 		$checkboxes = array(
 			'widget_enabled',
 			'source_post',
@@ -111,8 +121,46 @@ class Settings {
 			'debug_mode',
 			'search_rerank',
 		);
-		foreach ( $checkboxes as $cb ) {
-			$output[ $cb ] = ! empty( $input[ $cb ] );
+
+		$checkboxes_por_pantalla = array(
+			'ajustes'   => array(
+				'widget_enabled',
+				'source_post',
+				'source_page',
+				'source_convoca_faq',
+				'source_convoca_kb',
+				'search_fallback',
+				'search_rerank',
+				'log_anonymous',
+				'log_enabled',
+				'maintenance_mode',
+			),
+			'tools'     => array( 'debug_mode' ),
+			'knowledge' => array(
+				'source_post',
+				'source_page',
+				'source_convoca_faq',
+				'source_convoca_kb',
+				'source_woocommerce',
+			),
+		);
+
+		if ( isset( $checkboxes_por_pantalla[ $pantalla ] ) ) {
+			foreach ( $checkboxes_por_pantalla[ $pantalla ] as $cb ) {
+				$output[ $cb ] = ! empty( $input[ $cb ] );
+			}
+
+			if ( 'ajustes' === $pantalla && ! array_key_exists( 'priority_types', $input ) ) {
+				$output['priority_types'] = $defaults['priority_types'];
+			}
+		} else {
+			// Sin marca (API, importación o un formulario antiguo): solo se tocan las
+			// casillas presentes; las ausentes conservan su valor guardado.
+			foreach ( $checkboxes as $cb ) {
+				if ( array_key_exists( $cb, $input ) ) {
+					$output[ $cb ] = ! empty( $input[ $cb ] );
+				}
+			}
 		}
 
 		foreach ( $input as $key => $value ) {

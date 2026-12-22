@@ -24,6 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 	<form method="post" action="options.php">
 		<?php settings_fields( 'convoca_assistant' ); ?>
+		<input type="hidden" name="convoca_assistant_settings[_screen]" value="knowledge" />
 		<?php $settings = Convoca\Assistant\Settings::get_all(); ?>
 		<?php $providers = Convoca\Assistant\Provider_Registry::get_all(); ?>
 

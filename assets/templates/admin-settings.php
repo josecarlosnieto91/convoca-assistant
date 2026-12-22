@@ -8,6 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 	<form method="post" action="options.php">
 		<?php settings_fields( 'convoca_assistant' ); ?>
+		<input type="hidden" name="convoca_assistant_settings[_screen]" value="ajustes" />
 		<?php $settings = Convoca\Assistant\Settings::get_all(); ?>
 
 		<div class="convoca-admin-card">

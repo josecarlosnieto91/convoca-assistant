@@ -111,6 +111,112 @@ class SettingsTest extends TestCase {
 	}
 
 	/**
+	 * Guardar la pantalla de Herramientas (solo debug_mode) no resetea los campos de Ajustes
+	 * ni de Conocimiento (H-002).
+	 */
+	public function test_guardar_herramientas_no_toca_los_ajustes_de_otras_pantallas(): void {
+		update_option(
+			'convoca_assistant_settings',
+			array(
+				'widget_title'       => 'Título guardado',
+				'widget_greeting'    => 'Saludo guardado',
+				'log_retention_days' => 30,
+				'source_woocommerce' => true,
+				'contact_email'      => 'hola@example.test',
+				'debug_mode'         => false,
+			)
+		);
+
+		$salida = Settings::sanitize(
+			array(
+				'_screen'    => 'tools',
+				'debug_mode' => '1',
+			)
+		);
+
+		$this->assertTrue( $salida['debug_mode'], 'la casilla de la pantalla que se guarda sí cambia' );
+		$this->assertSame( 'Título guardado', $salida['widget_title'], 'el título de Ajustes no se puede perder al guardar Herramientas' );
+		$this->assertSame( 'Saludo guardado', $salida['widget_greeting'] );
+		$this->assertSame( 30, $salida['log_retention_days'] );
+		$this->assertTrue( $salida['source_woocommerce'], 'lo que se activó en Conocimiento sigue activo' );
+		$this->assertSame( 'hola@example.test', $salida['contact_email'] );
+	}
+
+	/**
+	 * Guardar Ajustes no desactiva una fuente que solo se marca en Conocimiento (H-002).
+	 */
+	public function test_guardar_ajustes_respeta_woocommerce_y_los_campos_ausentes(): void {
+		update_option(
+			'convoca_assistant_settings',
+			array(
+				'widget_title'       => 'Título guardado',
+				'widget_enabled'     => true,
+				'source_woocommerce' => true,
+				'debug_mode'         => true,
+				'log_retention_days' => 45,
+			)
+		);
+
+		$salida = Settings::sanitize(
+			array(
+				'_screen'     => 'ajustes',
+				'widget_title' => 'Título nuevo',
+			)
+		);
+
+		$this->assertSame( 'Título nuevo', $salida['widget_title'] );
+		$this->assertFalse( $salida['widget_enabled'], 'en Ajustes la casilla ausente sí equivale a desmarcada' );
+		$this->assertTrue( $salida['source_woocommerce'], 'WooCommerce no está en este formulario: su valor no se toca' );
+		$this->assertTrue( $salida['debug_mode'], 'el modo debug de Herramientas no se toca' );
+		$this->assertSame( 45, $salida['log_retention_days'], 'la retención no se resetea al no venir en el formulario' );
+	}
+
+	/**
+	 * Guardar Conocimiento no resetea Ajustes ni Herramientas (H-002).
+	 */
+	public function test_guardar_conocimiento_no_toca_las_otras_pantallas(): void {
+		update_option(
+			'convoca_assistant_settings',
+			array(
+				'widget_title'       => 'Título guardado',
+				'log_retention_days' => 60,
+				'debug_mode'         => true,
+				'source_post'        => true,
+				'source_page'        => true,
+			)
+		);
+
+		$salida = Settings::sanitize(
+			array(
+				'_screen'            => 'knowledge',
+				'source_woocommerce' => '1',
+				'weight_product'     => '2.5',
+			)
+		);
+
+		$this->assertTrue( $salida['source_woocommerce'] );
+		$this->assertSame( 2.5, $salida['weight_product'] );
+		$this->assertFalse( $salida['source_post'], 'en Conocimiento la casilla ausente sí equivale a desmarcada' );
+		$this->assertSame( 'Título guardado', $salida['widget_title'] );
+		$this->assertSame( 60, $salida['log_retention_days'] );
+		$this->assertTrue( $salida['debug_mode'] );
+	}
+
+	/**
+	 * Las tres pantallas que comparten el option llevan su marca para que el sanitize sepa
+	 * qué casillas pertenecen a cada formulario (H-002).
+	 */
+	public function test_las_tres_pantallas_marcan_su_formulario(): void {
+		$raiz = dirname( __DIR__, 2 ) . '/assets/templates/';
+
+		foreach ( array( 'admin-settings.php' => 'ajustes', 'admin-tools.php' => 'tools', 'admin-knowledge.php' => 'knowledge' ) as $fichero => $pantalla ) {
+			$html = (string) file_get_contents( $raiz . $fichero );
+			$this->assertStringContainsString( 'name="convoca_assistant_settings[_screen]"', $html, $fichero . ' tiene que identificar su formulario' );
+			$this->assertStringContainsString( 'value="' . $pantalla . '"', $html, $fichero . ' tiene que llevar la marca ' . $pantalla );
+		}
+	}
+
+	/**
 	 * Un campo de texto que llega como array no vacía el ajuste en silencio (assistant#64).
 	 */
 	public function test_un_texto_que_llega_como_array_no_rompe_el_sanitize(): void {
