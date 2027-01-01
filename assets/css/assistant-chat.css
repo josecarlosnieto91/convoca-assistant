@@ -308,7 +308,7 @@
 
 .convoca-message-source a {
 	font-size: 13px;
-	color: var(--convoca-primary);
+	color: var(--convoca-accent-text);
 	text-decoration: none;
 	font-weight: 500;
 }
@@ -333,7 +333,8 @@
 	border: 1px solid var(--convoca-border);
 	border-radius: 24px;
 	padding: 9px 16px;
-	font-size: 14px;
+	/* 16 px o más: por debajo, iOS Safari hace zoom al enfocar el campo (assistant#116). */
+	font-size: 16px;
 	outline: none;
 	background: var(--convoca-bg);
 	color: var(--convoca-text);
@@ -399,7 +400,7 @@
 }
 
 .convoca-message-text a {
-	color: var(--convoca-primary);
+	color: var(--convoca-accent-text);
 	text-decoration: underline;
 	word-break: break-all;
 }
@@ -472,7 +473,7 @@
 }
 
 .convoca-cluster-entry a {
-	color: var(--convoca-primary);
+	color: var(--convoca-accent-text);
 	text-decoration: none;
 }
 
@@ -498,7 +499,7 @@
 }
 
 .convoca-related-entry a {
-	color: var(--convoca-primary);
+	color: var(--convoca-accent-text);
 	text-decoration: none;
 }
 
