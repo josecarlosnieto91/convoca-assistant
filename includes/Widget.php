@@ -174,6 +174,7 @@ class Widget {
 				'ajaxUrl'     => admin_url( 'admin-ajax.php' ),
 				'restUrl'     => rest_url( 'convoca/v1/assistant/' ),
 				'indexUrl'    => Indexer::get_index_url(),
+				'graphUrl'    => Indexer::get_graph_url(),
 				'indexExists' => Indexer::index_exists(),
 				'nonce'       => wp_create_nonce( 'wp_rest' ),
 				'settings'    => array(

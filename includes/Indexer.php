@@ -586,6 +586,26 @@ class Indexer {
 	}
 
 	/**
+	 * Get the graph file URL with the same cache-busting hash as the index.
+	 *
+	 * `graph.json` se sirve estático desde `uploads/`; sin la versión, tras reconstruir el índice
+	 * el navegador o la CDN podían seguir usando el grafo anterior (assistant#92).
+	 *
+	 * @return string
+	 */
+	public static function get_graph_url(): string {
+		$upload = wp_upload_dir();
+		$hash   = get_option( 'convoca_assistant_index_hash', '' );
+		$url    = $upload['baseurl'] . '/convoca-assistant/graph.json';
+
+		if ( $hash ) {
+			$url = add_query_arg( 'v', substr( $hash, 0, 8 ), $url );
+		}
+
+		return $url;
+	}
+
+	/**
 	 * Get the index file path.
 	 *
 	 * @return string
