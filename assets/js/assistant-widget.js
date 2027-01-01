@@ -488,8 +488,10 @@
 			}
 
 			if (listarFuentes && clusters.length >= 1) {
-				// Hybrid response
-				const sourceCount = results.length;
+				// La cabecera cuenta las fuentes que se listan debajo (assistant#121): agruparResultados
+				// recorta a 3 entradas por tema y 3 temas, así que `results.length` anunciaba 10 y se
+				// veían 3.
+				const sourceCount = clusters.reduce((total, c) => total + c.entries.length, 0);
 				const div = document.createElement('div');
 				div.className = 'convoca-message convoca-message-bot convoca-hybrid';
 

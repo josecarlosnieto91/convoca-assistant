@@ -47,7 +47,7 @@ class PlantillasConocimientoTest extends TestCase
 	{
 		$GLOBALS['_assistant_options']       = [];
 		$GLOBALS['convoca_as_tipos_registrados'] = ['post', 'page'];
-		unset($_GET['settings-updated'], $_GET['saved'], $_GET['removed']);
+		unset($_GET['settings-updated'], $_GET['saved'], $_GET['removed'], $_GET['arranque'], $_GET['sinonimos']);
 		$this->olvidar_proveedores();
 	}
 
@@ -183,6 +183,21 @@ class PlantillasConocimientoTest extends TestCase
 
 		$_GET['settings-updated'] = 'true';
 		$this->assertStringContainsString('Ajustes guardados.', $this->pintar([Admin::class, 'render_knowledge']), 'el panel tiene que confirmar el guardado');
+	}
+
+	/**
+	 * Tras instalar el paquete de arranque desde la CTA, Conocimiento dice qué se creó (assistant#122).
+	 */
+	public function test_el_aviso_de_arranque_instalado_sale_con_lo_creado(): void
+	{
+		$this->assertStringNotContainsString('Paquete de arranque instalado', $this->pintar([Admin::class, 'render_knowledge']), 'sin los parámetros no hay instalación que anunciar');
+
+		$_GET['arranque']  = '6';
+		$_GET['sinonimos'] = '8';
+		$html              = $this->pintar([Admin::class, 'render_knowledge']);
+
+		$this->assertStringContainsString('notice-success', $html, 'la instalación del paquete se confirma con un aviso de éxito');
+		$this->assertStringContainsString('Paquete de arranque instalado: 6 preguntas y 8 sinónimos.', $html, 'el aviso dice cuántas preguntas y sinónimos se han creado');
 	}
 
 	public function test_accede_a_los_cuatro_listados(): void

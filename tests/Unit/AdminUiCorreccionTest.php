@@ -27,14 +27,14 @@ class AdminUiCorreccionTest extends TestCase
 		$GLOBALS['convoca_as_tipos']      = array();
 		$GLOBALS['convoca_as_terminos']   = array();
 		$GLOBALS['convoca_as_posts']      = array();
-		unset($_GET['settings-updated'], $_GET['imported'], $_GET['import_error'], $_GET['error'], $_GET['updated'], $_GET['saved'], $_GET['removed']);
+		unset($_GET['settings-updated'], $_GET['imported'], $_GET['import_error'], $_GET['error'], $_GET['updated'], $_GET['saved'], $_GET['removed'], $_GET['arranque'], $_GET['sinonimos']);
 	}
 
 	protected function tearDown(): void
 	{
 		$GLOBALS['_assistant_options']    = array();
 		$GLOBALS['_assistant_transients'] = array();
-		unset($_GET['settings-updated'], $_GET['imported'], $_GET['import_error'], $_GET['error'], $_GET['updated'], $_GET['saved'], $_GET['removed']);
+		unset($_GET['settings-updated'], $_GET['imported'], $_GET['import_error'], $_GET['error'], $_GET['updated'], $_GET['saved'], $_GET['removed'], $_GET['arranque'], $_GET['sinonimos']);
 	}
 
 	/**
@@ -161,6 +161,9 @@ class AdminUiCorreccionTest extends TestCase
 
 	/**
 	 * La pantalla de Ajustes pliega lo avanzado y no muestra notas internas (assistant#111).
+	 *
+	 * Prioridad de respuesta y Contacto viven dentro de «Avanzado» (plegado): con ellos fuera,
+	 * la pantalla medía 2,8 pantallas de alto (decisión de Mika en la ronda 2).
 	 */
 	public function test_ajustes_pliega_lo_avanzado_y_no_muestra_notas_internas(): void {
 		$html = $this->pantalla( 'render_settings' );
@@ -174,6 +177,19 @@ class AdminUiCorreccionTest extends TestCase
 		foreach ( array( 'search_engine', 'search_bm25_k1', 'search_rerank_weight', 'search_fuse_threshold', 'weights_fuzzy', 'direct_threshold' ) as $campo ) {
 			$this->assertStringContainsString( 'convoca_assistant_settings[' . $campo . ']', $html, 'sigue siendo posible cambiar ' . $campo );
 		}
+
+		// Prioridad y Contacto, dentro del bloque plegado (y no antes de él).
+		$this->assertSame( 1, preg_match( '/<details\b([^>]*)>(.*?)<\/details>/s', $html, $bloque ), 'falta el bloque Avanzado' );
+		$this->assertStringNotContainsString( 'open', $bloque[1], 'Avanzado tiene que salir plegado por defecto' );
+
+		$antes = substr( $html, 0, (int) strpos( $html, '<details' ) );
+		foreach ( array( 'priority_types', 'priority_boost', 'answer_max_length', 'contact_email', 'contact_phone', 'contact_whatsapp' ) as $campo ) {
+			$nombre = 'convoca_assistant_settings[' . $campo . ']';
+			$this->assertStringNotContainsString( $nombre, $antes, $campo . ' debe estar plegado en Avanzado, no a la vista' );
+			$this->assertStringContainsString( $nombre, $bloque[2], 'sigue siendo posible cambiar ' . $campo . ' dentro de Avanzado' );
+		}
+		$this->assertStringContainsString( 'Prioridad de respuesta', $bloque[2] );
+		$this->assertStringContainsString( 'Contacto cuando no hay respuesta', $bloque[2] );
 	}
 
 	/**

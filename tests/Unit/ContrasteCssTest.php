@@ -110,4 +110,30 @@ class ContrasteCssTest extends TestCase
 		$css = $this->css( 'admin-assistant.css' );
 		$this->assertSame( 1, preg_match( '/\.convoca-assistant-admin input\[type="file"\]\s*\{\s*max-width:\s*100%;/', $css ) );
 	}
+
+	/**
+	 * Estados del índice y vacío del gráfico con contraste AA (assistant#107).
+	 *
+	 * «Sin datos todavía.» se pinta sobre el fondo #f0f0f1 del gráfico: con #6b7280 daba 4,24:1
+	 * y axe lo marcaba como `color-contrast` serious. La plantilla del panel pinta los estados
+	 * (#007a28, #8a5a00, #b32d2e) sobre blanco.
+	 */
+	public function test_el_vacio_del_grafico_y_los_estados_del_indice_pasan_aa(): void
+	{
+		$js = (string) file_get_contents( dirname( __DIR__, 2 ) . '/assets/js/admin-assistant.js' );
+		if ( ! preg_match( '/<p style="color:(#[0-9a-fA-F]{6});[^"]*">Sin datos todavía\./', $js, $vacio ) ) {
+			$this->fail( 'No se encuentra el color de «Sin datos todavía.» en admin-assistant.js: si cambia el marcado, actualiza esta prueba.' );
+		}
+		$this->assertGreaterThanOrEqual( 4.5, $this->contraste( $vacio[1], '#f0f0f1' ), 'el vacío del gráfico tiene que pasar AA sobre #f0f0f1' );
+
+		$plantilla = (string) file_get_contents( dirname( __DIR__, 2 ) . '/assets/templates/admin-dashboard.php' );
+		preg_match_all( '/color:(#[0-9a-fA-F]{6})/', $plantilla, $colores );
+		foreach ( array_unique( $colores[1] ) as $color ) {
+			$this->assertGreaterThanOrEqual( 4.5, $this->contraste( $color, '#ffffff' ), 'color del panel ' . $color . ' sobre blanco' );
+		}
+		foreach ( array( '#007a28', '#8a5a00', '#b32d2e' ) as $estado ) {
+			$this->assertContains( $estado, $colores[1], 'falta el color de estado del índice ' . $estado );
+			$this->assertGreaterThanOrEqual( 4.5, $this->contraste( $estado, '#ffffff' ), 'estado del índice ' . $estado . ' sobre blanco' );
+		}
+	}
 }

@@ -95,7 +95,7 @@
 			const chartEl = el('convoca-chart-daily');
 			if (chartEl) {
 				if (!data.daily || data.daily.length === 0) {
-					chartEl.innerHTML = '<p style="color:#6b7280;padding:16px;margin:0;">Sin datos todavía.</p>';
+					chartEl.innerHTML = '<p style="color:#4b5563;padding:16px;margin:0;">Sin datos todavía.</p>';
 				} else {
 					const max = Math.max(...data.daily.map(d => parseInt(d.count, 10) || 0), 1);
 					const resumen = data.daily.map(d => `${d.day}: ${parseInt(d.count, 10) || 0}`).join(', ');

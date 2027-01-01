@@ -11,6 +11,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Ajustes guardados.', 'convoca-assistant' ); ?></p></div>
 	<?php endif; ?>
 
+	<?php if ( isset( $_GET['arranque'] ) ) : ?>
+		<div class="notice notice-success is-dismissible"><p>
+			<?php
+			printf(
+				/* translators: 1: número de preguntas de arranque creadas, 2: número de sinónimos creados. */
+				esc_html__( 'Paquete de arranque instalado: %1$d preguntas y %2$d sinónimos.', 'convoca-assistant' ),
+				absint( wp_unslash( $_GET['arranque'] ) ),
+				absint( wp_unslash( $_GET['sinonimos'] ?? 0 ) )
+			);
+			?>
+		</p></div>
+	<?php endif; ?>
+
 	<div class="convoca-admin-card">
 		<h2><?php esc_html_e( 'Contenido indexable', 'convoca-assistant' ); ?></h2>
 		<p><?php esc_html_e( 'Accede directamente a los listados para gestionar el contenido:', 'convoca-assistant' ); ?></p>

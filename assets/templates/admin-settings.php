@@ -106,53 +106,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 		</div>
 
 		<div class="convoca-admin-card">
-			<h2><?php esc_html_e( 'Prioridad de respuesta', 'convoca-assistant' ); ?></h2>
-			<table class="form-table">
-				<tr>
-					<th scope="row" id="convoca-th-priority-types"><?php esc_html_e( 'Tipos prioritarios', 'convoca-assistant' ); ?></th>
-					<td aria-labelledby="convoca-th-priority-types">
-						<label><input type="checkbox" name="convoca_assistant_settings[priority_types][]" value="convoca_faq" <?php checked( in_array( 'convoca_faq', $settings['priority_types'], true ) ); ?> /> <?php esc_html_e( 'FAQ', 'convoca-assistant' ); ?></label><br />
-						<label><input type="checkbox" name="convoca_assistant_settings[priority_types][]" value="convoca_kb" <?php checked( in_array( 'convoca_kb', $settings['priority_types'], true ) ); ?> /> <?php esc_html_e( 'Wiki / Base de conocimiento', 'convoca-assistant' ); ?></label><br />
-						<label><input type="checkbox" name="convoca_assistant_settings[priority_types][]" value="page" <?php checked( in_array( 'page', $settings['priority_types'], true ) ); ?> /> <?php esc_html_e( 'Páginas', 'convoca-assistant' ); ?></label><br />
-						<label><input type="checkbox" name="convoca_assistant_settings[priority_types][]" value="post" <?php checked( in_array( 'post', $settings['priority_types'], true ) ); ?> /> <?php esc_html_e( 'Entradas (blog)', 'convoca-assistant' ); ?></label>
-					</td>
-				</tr>
-				<tr>
-					<th scope="row" id="convoca-th-priority-boost"><?php esc_html_e( 'Boost de prioridad', 'convoca-assistant' ); ?></th>
-					<td>
-						<input type="number" id="convoca-field-priority-boost" name="convoca_assistant_settings[priority_boost]" value="<?php echo esc_attr( $settings['priority_boost'] ); ?>" step="0.05" min="0" max="10" aria-labelledby="convoca-th-priority-boost" />
-						<span class="description"><?php esc_html_e( 'Multiplicador de la puntuación para los tipos prioritarios (1.35 por defecto).', 'convoca-assistant' ); ?></span>
-					</td>
-				</tr>
-				<tr>
-					<th scope="row" id="convoca-th-answer-max"><?php esc_html_e( 'Longitud máxima de respuesta', 'convoca-assistant' ); ?></th>
-					<td>
-						<input type="number" id="convoca-field-answer-max" name="convoca_assistant_settings[answer_max_length]" value="<?php echo esc_attr( $settings['answer_max_length'] ); ?>" min="50" max="10000" step="50" aria-labelledby="convoca-th-answer-max" />
-						<span class="description"><?php esc_html_e( 'Caracteres mostrados por respuesta en el chat (600 por defecto).', 'convoca-assistant' ); ?></span>
-					</td>
-				</tr>
-			</table>
-		</div>
-
-		<div class="convoca-admin-card">
-			<h2><?php esc_html_e( 'Contacto cuando no hay respuesta', 'convoca-assistant' ); ?></h2>
-			<table class="form-table">
-				<tr>
-					<th scope="row" id="convoca-th-contact-email"><?php esc_html_e( 'Email de contacto (sin respuesta)', 'convoca-assistant' ); ?></th>
-					<td><input type="email" id="convoca-field-contact-email" name="convoca_assistant_settings[contact_email]" value="<?php echo esc_attr( $settings['contact_email'] ?? '' ); ?>" aria-labelledby="convoca-th-contact-email" class="regular-text" placeholder="hola@asociacion.org" /></td>
-				</tr>
-				<tr>
-					<th scope="row" id="convoca-th-contact-phone"><?php esc_html_e( 'Teléfono / WhatsApp (sin respuesta)', 'convoca-assistant' ); ?></th>
-					<td aria-labelledby="convoca-th-contact-phone">
-						<label><?php esc_html_e( 'Teléfono', 'convoca-assistant' ); ?> <input type="text" name="convoca_assistant_settings[contact_phone]" value="<?php echo esc_attr( $settings['contact_phone'] ?? '' ); ?>" class="regular-text" placeholder="+34 000 000 000" /></label><br />
-						<label><?php esc_html_e( 'WhatsApp (código país + número)', 'convoca-assistant' ); ?> <input type="text" name="convoca_assistant_settings[contact_whatsapp]" value="<?php echo esc_attr( $settings['contact_whatsapp'] ?? '' ); ?>" class="regular-text" placeholder="34000000000" /></label>
-						<p class="description"><?php esc_html_e( 'Cuando el asistente no encuentra respuesta, el widget mostrará «¿Hablamos?» con estos datos.', 'convoca-assistant' ); ?></p>
-					</td>
-				</tr>
-			</table>
-		</div>
-
-		<div class="convoca-admin-card">
 			<h2><?php esc_html_e( 'Privacidad', 'convoca-assistant' ); ?></h2>
 			<table class="form-table">
 				<tr>
@@ -189,7 +142,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 		<details class="convoca-admin-card convoca-advanced">
 			<summary><strong><?php esc_html_e( 'Avanzado', 'convoca-assistant' ); ?></strong></summary>
-			<p class="description"><?php esc_html_e( 'Parámetros del motor del buscador. Con los valores por defecto funciona bien; cámbialos solo si sabes qué mides.', 'convoca-assistant' ); ?></p>
+			<p class="description"><?php esc_html_e( 'Parámetros del motor del buscador, prioridad de respuesta y contacto cuando no hay respuesta. Con los valores por defecto funciona bien; cámbialos solo si sabes qué mides.', 'convoca-assistant' ); ?></p>
 			<table class="form-table">
 				<tr>
 					<th scope="row" id="convoca-th-search-engine"><?php esc_html_e( 'Motor del buscador', 'convoca-assistant' ); ?></th>
@@ -247,6 +200,49 @@ if ( ! defined( 'ABSPATH' ) ) {
 						<label><?php esc_html_e( 'Exacto', 'convoca-assistant' ); ?> <input type="number" name="convoca_assistant_settings[weights_exact]" value="<?php echo esc_attr( $settings['weights_exact'] ); ?>" step="0.05" min="0" max="1" class="small-text" /></label>
 						<label><?php esc_html_e( 'Título exacto', 'convoca-assistant' ); ?> <input type="number" name="convoca_assistant_settings[weights_exact_title]" value="<?php echo esc_attr( $settings['weights_exact_title'] ); ?>" step="0.05" min="0" max="1" class="small-text" /></label>
 						<p class="description"><?php esc_html_e( 'Peso de cada componente en la puntuación del buscador.', 'convoca-assistant' ); ?></p>
+					</td>
+				</tr>
+			</table>
+
+			<h2><?php esc_html_e( 'Prioridad de respuesta', 'convoca-assistant' ); ?></h2>
+			<table class="form-table">
+				<tr>
+					<th scope="row" id="convoca-th-priority-types"><?php esc_html_e( 'Tipos prioritarios', 'convoca-assistant' ); ?></th>
+					<td aria-labelledby="convoca-th-priority-types">
+						<label><input type="checkbox" name="convoca_assistant_settings[priority_types][]" value="convoca_faq" <?php checked( in_array( 'convoca_faq', $settings['priority_types'], true ) ); ?> /> <?php esc_html_e( 'FAQ', 'convoca-assistant' ); ?></label><br />
+						<label><input type="checkbox" name="convoca_assistant_settings[priority_types][]" value="convoca_kb" <?php checked( in_array( 'convoca_kb', $settings['priority_types'], true ) ); ?> /> <?php esc_html_e( 'Wiki / Base de conocimiento', 'convoca-assistant' ); ?></label><br />
+						<label><input type="checkbox" name="convoca_assistant_settings[priority_types][]" value="page" <?php checked( in_array( 'page', $settings['priority_types'], true ) ); ?> /> <?php esc_html_e( 'Páginas', 'convoca-assistant' ); ?></label><br />
+						<label><input type="checkbox" name="convoca_assistant_settings[priority_types][]" value="post" <?php checked( in_array( 'post', $settings['priority_types'], true ) ); ?> /> <?php esc_html_e( 'Entradas (blog)', 'convoca-assistant' ); ?></label>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row" id="convoca-th-priority-boost"><?php esc_html_e( 'Boost de prioridad', 'convoca-assistant' ); ?></th>
+					<td>
+						<input type="number" id="convoca-field-priority-boost" name="convoca_assistant_settings[priority_boost]" value="<?php echo esc_attr( $settings['priority_boost'] ); ?>" step="0.05" min="0" max="10" aria-labelledby="convoca-th-priority-boost" />
+						<span class="description"><?php esc_html_e( 'Multiplicador de la puntuación para los tipos prioritarios (1.35 por defecto).', 'convoca-assistant' ); ?></span>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row" id="convoca-th-answer-max"><?php esc_html_e( 'Longitud máxima de respuesta', 'convoca-assistant' ); ?></th>
+					<td>
+						<input type="number" id="convoca-field-answer-max" name="convoca_assistant_settings[answer_max_length]" value="<?php echo esc_attr( $settings['answer_max_length'] ); ?>" min="50" max="10000" step="50" aria-labelledby="convoca-th-answer-max" />
+						<span class="description"><?php esc_html_e( 'Caracteres mostrados por respuesta en el chat (600 por defecto).', 'convoca-assistant' ); ?></span>
+					</td>
+				</tr>
+			</table>
+
+			<h2><?php esc_html_e( 'Contacto cuando no hay respuesta', 'convoca-assistant' ); ?></h2>
+			<table class="form-table">
+				<tr>
+					<th scope="row" id="convoca-th-contact-email"><?php esc_html_e( 'Email de contacto (sin respuesta)', 'convoca-assistant' ); ?></th>
+					<td><input type="email" id="convoca-field-contact-email" name="convoca_assistant_settings[contact_email]" value="<?php echo esc_attr( $settings['contact_email'] ?? '' ); ?>" aria-labelledby="convoca-th-contact-email" class="regular-text" placeholder="hola@asociacion.org" /></td>
+				</tr>
+				<tr>
+					<th scope="row" id="convoca-th-contact-phone"><?php esc_html_e( 'Teléfono / WhatsApp (sin respuesta)', 'convoca-assistant' ); ?></th>
+					<td aria-labelledby="convoca-th-contact-phone">
+						<label><?php esc_html_e( 'Teléfono', 'convoca-assistant' ); ?> <input type="text" name="convoca_assistant_settings[contact_phone]" value="<?php echo esc_attr( $settings['contact_phone'] ?? '' ); ?>" class="regular-text" placeholder="+34 000 000 000" /></label><br />
+						<label><?php esc_html_e( 'WhatsApp (código país + número)', 'convoca-assistant' ); ?> <input type="text" name="convoca_assistant_settings[contact_whatsapp]" value="<?php echo esc_attr( $settings['contact_whatsapp'] ?? '' ); ?>" class="regular-text" placeholder="34000000000" /></label>
+						<p class="description"><?php esc_html_e( 'Cuando el asistente no encuentra respuesta, el widget mostrará «¿Hablamos?» con estos datos.', 'convoca-assistant' ); ?></p>
 					</td>
 				</tr>
 			</table>

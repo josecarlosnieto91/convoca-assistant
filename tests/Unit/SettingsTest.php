@@ -172,6 +172,70 @@ class SettingsTest extends TestCase {
 	}
 
 	/**
+	 * Guardar Ajustes no apaga las fuentes de contenido, que se editan en Conocimiento (assistant#120).
+	 *
+	 * Es la regresión de #110: con `source_*` en CHECKBOXES_POR_PANTALLA['ajustes'], un POST de
+	 * Ajustes que no trae esas casillas las ponía a `false` y el índice se regeneraba vacío.
+	 */
+	public function test_guardar_ajustes_conserva_las_fuentes_de_contenido(): void {
+		update_option(
+			'convoca_assistant_settings',
+			array(
+				'widget_title'       => 'Título guardado',
+				'widget_enabled'     => true,
+				'source_post'        => true,
+				'source_page'        => true,
+				'source_convoca_faq' => true,
+				'source_convoca_kb'  => true,
+				'source_woocommerce' => true,
+				'priority_types'     => array( 'convoca_faq', 'convoca_kb' ),
+				'weight_post'        => 1.5,
+			)
+		);
+
+		$salida = Settings::sanitize(
+			array(
+				'_screen'      => 'ajustes',
+				'widget_title' => 'Título nuevo',
+			)
+		);
+
+		foreach ( array( 'source_post', 'source_page', 'source_convoca_faq', 'source_convoca_kb', 'source_woocommerce' ) as $fuente ) {
+			$this->assertTrue( $salida[ $fuente ], 'guardar Ajustes sin ' . $fuente . ' no puede apagar las fuentes de Conocimiento' );
+		}
+		$this->assertSame( array( 'convoca_faq', 'convoca_kb' ), $salida['priority_types'], 'los tipos prioritarios tampoco se resetean si no vienen' );
+		$this->assertSame( 1.5, $salida['weight_post'], 'el peso de Conocimiento no se toca' );
+		$this->assertSame( 'Título nuevo', $salida['widget_title'] );
+	}
+
+	/**
+	 * Los ajustes guardados de las fuentes en Conocimiento no cambian al guardar Ajustes con las
+	 * cuatro casillas marcadas en pantalla (el POST real no las envía) (assistant#120).
+	 */
+	public function test_la_pantalla_de_ajustes_no_pinta_fuentes_y_el_sanitize_no_las_apaga(): void {
+		$html = (string) file_get_contents( dirname( __DIR__, 2 ) . '/assets/templates/admin-settings.php' );
+		foreach ( array( 'source_post', 'source_page', 'source_convoca_faq', 'source_convoca_kb', 'source_woocommerce' ) as $fuente ) {
+			$this->assertStringNotContainsString( 'convoca_assistant_settings[' . $fuente . ']', $html, 'Ajustes no pinta ' . $fuente );
+		}
+
+		update_option(
+			'convoca_assistant_settings',
+			array(
+				'source_post'        => true,
+				'source_page'        => true,
+				'source_convoca_faq' => true,
+				'source_convoca_kb'  => true,
+			)
+		);
+		$salida = Settings::sanitize( array( '_screen' => 'ajustes' ) );
+
+		$this->assertTrue( $salida['source_post'] );
+		$this->assertTrue( $salida['source_page'] );
+		$this->assertTrue( $salida['source_convoca_faq'] );
+		$this->assertTrue( $salida['source_convoca_kb'] );
+	}
+
+	/**
 	 * Guardar Conocimiento no resetea Ajustes ni Herramientas (H-002).
 	 */
 	public function test_guardar_conocimiento_no_toca_las_otras_pantallas(): void {

@@ -100,6 +100,10 @@ describe('dashboard del panel', () => {
 
 		expect(document.querySelector('#convoca-stat-resolution .convoca-stat-value').textContent).toBe('—');
 		expect(document.querySelector('#convoca-chart-daily').innerHTML).not.toContain('#999');
+		const vacio = document.querySelector('#convoca-chart-daily > p');
+		expect(vacio.textContent).toBe('Sin datos todavía.');
+		expect(vacio.getAttribute('style')).not.toContain('#6b7280');
+		expect(vacio.getAttribute('style')).toContain('#4b5563');
 	});
 
 	test('regenerar índice actualiza estado, entradas, tamaño y hash sin recargar', async () => {

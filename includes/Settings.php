@@ -41,14 +41,14 @@ class Settings {
 	/**
 	 * Casillas que manda cada pantalla (marca `_screen`): una casilla ausente en un envío con
 	 * marca solo significa «desmarcada» en la pantalla que la contiene (H-002).
+	 *
+	 * `ajustes` lista solo las casillas que pinta su formulario: las fuentes (`source_*`) viven
+	 * en Conocimiento (assistant#110) y no pueden estar aquí, o guardar Ajustes las apagaría al
+	 * no llegar en el POST (assistant#120).
 	 */
 	private const CHECKBOXES_POR_PANTALLA = array(
 		'ajustes'   => array(
 			'widget_enabled',
-			'source_post',
-			'source_page',
-			'source_convoca_faq',
-			'source_convoca_kb',
 			'search_fallback',
 			'search_rerank',
 			'log_enabled',
