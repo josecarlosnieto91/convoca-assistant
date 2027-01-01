@@ -6,8 +6,31 @@ if ( ! defined( 'ABSPATH' ) ) {
 <div class="wrap convoca-assistant-admin">
 	<h1><?php esc_html_e( 'Herramientas', 'convoca-assistant' ); ?></h1>
 
+	<?php if ( isset( $_GET['import_error'] ) && '' !== (string) $_GET['import_error'] ) : ?>
+		<div class="notice notice-error is-dismissible"><p><?php echo esc_html( sanitize_text_field( wp_unslash( (string) $_GET['import_error'] ) ) ); ?></p></div>
+	<?php endif; ?>
+
 	<?php if ( isset( $_GET['imported'] ) ) : ?>
-		<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Importación completada.', 'convoca-assistant' ); ?></p></div>
+		<div class="notice notice-success is-dismissible"><p>
+			<?php
+			if ( isset( $_GET['tipo'] ) && 'settings' === sanitize_key( wp_unslash( (string) $_GET['tipo'] ) ) ) {
+				printf(
+					/* translators: %d: número de ajustes importados. */
+					esc_html__( 'Importación completada: se han aplicado %d ajustes.', 'convoca-assistant' ),
+					absint( wp_unslash( $_GET['ajustes'] ?? 0 ) )
+				);
+			} else {
+				printf(
+					/* translators: 1: FAQs, 2: artículos de KB, 3: sinónimos, 4: palabras vacías. */
+					esc_html__( 'Importación completada: %1$d FAQs, %2$d artículos de base de conocimiento, %3$d sinónimos y %4$d palabras vacías.', 'convoca-assistant' ),
+					absint( wp_unslash( $_GET['faqs'] ?? 0 ) ),
+					absint( wp_unslash( $_GET['articulos'] ?? 0 ) ),
+					absint( wp_unslash( $_GET['sinonimos'] ?? 0 ) ),
+					absint( wp_unslash( $_GET['palabras_vacias'] ?? 0 ) )
+				);
+			}
+			?>
+		</p></div>
 	<?php endif; ?>
 
 	<div class="convoca-admin-row">
