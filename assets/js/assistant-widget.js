@@ -388,8 +388,9 @@
 			const normalized = query.toLowerCase().trim().replace(/[¿?!¡,.]/g, '');
 			if (greetings.includes(normalized) || greetings.some(g => normalized === g) || greetings.some(g => normalized.startsWith(g + ' '))) {
 				const name = this.config.settings?.title || 'Asistente Virtual';
-				this.addBotMessage(`¡Hola! Soy ${name}. ¿En qué puedo ayudarte? 😊`, '');
-				this.logInteraction(query, [], 0);
+				const plantilla = this.config.i18n?.greetingReply || '¡Hola! Soy %s. ¿En qué puedo ayudarte? 😊';
+				this.addBotMessage(plantilla.replace('%s', name));
+				// El saludo no es una consulta sin respuesta: no se registra (assistant#112).
 				return;
 			}
 
@@ -533,22 +534,32 @@
 			div.className = 'convoca-message convoca-message-bot convoca-result';
 
 			const maxLen = parseInt(this.config.settings?.maxAnswerLength, 10) || 600;
-			const text = this.truncate(entry.excerpt || entry.content, maxLen);
-			const renderedContent = this.renderMarkdown(text);
+			const textoBase = String(entry.excerpt || entry.content || '').trim();
+			const tieneTexto = textoBase !== '';
+			// Una entrada sin excerpt ni content no se presenta como respuesta vacía: se enseña su
+			// título (y sin botones de valorar/copiar, que no tendrían nada que valorar; assistant#105).
+			const renderedContent = tieneTexto
+				? this.renderMarkdown(this.truncate(textoBase, maxLen))
+				: `<p><strong>${this.escapeHtml(entry.title || '')}</strong></p>`;
 			const sourceLink = entry.url
 				? `<div class="convoca-message-source"><a href="${this.escapeHtml(entry.url)}" target="_blank" rel="noopener noreferrer">→ ${this.escapeHtml(entry.title)}</a></div>`
 				: '';
-
-			div.innerHTML = `<div class="convoca-message-text">${renderedContent}</div>${sourceLink}
+			const actions = tieneTexto
+				? `
 				<div class="convoca-message-actions">
 					<button class="convoca-action-feedback" data-vote="up" data-query="${this.escapeHtml(query)}" data-id="${entry.id}" data-score="${result.score}" title="Me sirvió" aria-label="Me sirvió esta respuesta">👍</button>
 					<button class="convoca-action-feedback" data-vote="down" data-query="${this.escapeHtml(query)}" title="No me sirvió" aria-label="No me sirvió esta respuesta">👎</button>
 					<button class="convoca-action-copy" title="Copiar respuesta" aria-label="Copiar respuesta">📋</button>
-				</div>`;
+				</div>`
+				: '';
+
+			div.innerHTML = `<div class="convoca-message-text">${renderedContent}</div>${sourceLink}${actions}`;
 
 			this.dom.messages.appendChild(div);
 			this.scrollToBottom();
-			this.bindResultActions(div, query, entry, result.score);
+			if (tieneTexto) {
+				this.bindResultActions(div, query, entry, result.score);
+			}
 		}
 
 		/**
@@ -588,7 +599,7 @@
 		 */
 		addBotMessage(text, cls = '') {
 			const div = document.createElement('div');
-			div.className = `convoca-message convoca-message-bot ${cls}`;
+			div.className = ['convoca-message', 'convoca-message-bot', cls].filter(Boolean).join(' ');
 			div.textContent = text;
 			this.dom.messages.appendChild(div);
 			this.scrollToBottom();
@@ -733,13 +744,14 @@
 				return;
 			}
 
-			const suggestions = [
-				'¿Cómo funciona?',
-				'¿Qué servicios ofrecéis?',
-				'¿Cómo puedo contactar?',
-			];
+			const suggestions = this.sugerenciasDeLaBase();
+			if (suggestions.length === 0) {
+				container.style.display = 'none';
+				return;
+			}
 
-			container.innerHTML = '<div class="convoca-suggestions-label">Sugerencias:</div>' +
+			const label = this.config.i18n?.suggestionsLabel || 'Sugerencias:';
+			container.innerHTML = `<div class="convoca-suggestions-label">${this.escapeHtml(label)}</div>` +
 				suggestions.map(s =>
 					`<button class="convoca-suggestion-chip" data-query="${this.escapeHtml(s)}">${this.escapeHtml(s)}</button>`
 				).join('');
@@ -748,6 +760,27 @@
 			container.querySelectorAll('.convoca-suggestion-chip').forEach(btn => {
 				btn.addEventListener('click', () => this.send(btn.dataset.query));
 			});
+		}
+
+		/**
+		 * Hasta tres sugerencias tomadas del índice cargado (assistant#104).
+		 *
+		 * Antes eran tres frases fijas en el JS: ni traducibles ni ligadas a la base, así que
+		 * «¿Cómo funciona?» contestaba «No encontré una respuesta». Ahora se usan títulos de
+		 * entradas con texto (primero las fuentes prioritarias, FAQ/KB): pulsar una encuentra algo.
+		 *
+		 * @returns {string[]}
+		 */
+		sugerenciasDeLaBase() {
+			const entries = this.chat?.index?.entries || [];
+			const priorityTypes = this.chat?.config?.settings?.priorityTypes || this.config.settings?.priorityTypes || ['convoca_faq', 'convoca_kb'];
+			const conTexto = entries.filter(e => e && e.title && String(e.excerpt || e.content || '').trim() !== '');
+			const prioritarias = conTexto.filter(e => priorityTypes.includes(e.type));
+			const lista = (prioritarias.length > 0 ? prioritarias : conTexto)
+				.map(e => String(e.title).trim())
+				.filter((t, i, arr) => t !== '' && arr.indexOf(t) === i);
+
+			return lista.slice(0, 3);
 		}
 
 		hideSuggestions() {
