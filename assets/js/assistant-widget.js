@@ -195,7 +195,18 @@
 		/* ── Open / Close / Toggle ──────────────── */
 
 		async open() {
-			if (this.isOpen) return;
+			// Si ya está abierto y cargó bien, nada que hacer. Si el intento anterior falló, se
+			// vuelve a intentar (assistant#99).
+			if (this.isOpen && !this.loadFailed) return;
+
+			// El panel se abre ANTES de descargar el motor o el índice: el estado «Preparando
+			// asistente…» y el mensaje de error se escriben dentro del panel, y antes se pintaban
+			// en un contenedor aún oculto (display:none): un fallo de red parecía un clic muerto.
+			if (this.loadFailed) {
+				this.dom.messages?.querySelectorAll('.convoca-error').forEach((nodo) => nodo.remove());
+			}
+			this.loadFailed = false;
+			this.mostrarPanel();
 
 			// Motor en carga diferida: si todavía no está, se descarga ahora.
 			if (!this.chat) {
@@ -205,14 +216,14 @@
 					await this.loadEngine();
 				} catch (error) {
 					this.hideStatus();
-					this.showError('No se pudo cargar el asistente. Recarga la página e inténtalo de nuevo.');
+					this.fallar('No se pudo cargar el asistente. Recarga la página e inténtalo de nuevo.');
 					return;
 				}
 
 				this.hideStatus();
 
 				if (!this.chat) {
-					this.showError('No se pudo cargar el asistente. Recarga la página e inténtalo de nuevo.');
+					this.fallar('No se pudo cargar el asistente. Recarga la página e inténtalo de nuevo.');
 					return;
 				}
 			}
@@ -221,38 +232,71 @@
 			if (this.chat && !this.chat.ready && !this.loadingIndex) {
 				this.loadingIndex = true;
 				this.showStatus(this.config.i18n?.loading || 'Preparando asistente…');
-				const loaded = await this.chat.init();
+				let loaded = false;
+				try {
+					loaded = await this.chat.init();
+				} catch (error) {
+					loaded = false;
+				}
 				this.loadingIndex = false;
 				this.hideStatus();
 				if (!loaded) {
-					this.showError('No se pudo cargar la base de conocimiento.');
+					this.fallar('No se pudo cargar la base de conocimiento.');
 					return;
 				}
 			}
 
-			this.isOpen = true;
-			this.dom.container.classList.add('convoca-open');
-			this.dom.container.setAttribute('aria-hidden', 'false');
-			this.dom.toggle.setAttribute('aria-label', 'Cerrar asistente virtual');
-			this.dom.widget.classList.remove('convoca-idle');
-			this.dom.input.focus();
 			this.showSuggestions();
 			this.scrollToBottom();
 		}
 
+		/**
+		 * Deja el panel visible y el botón con su estado (aria-expanded incluido).
+		 */
+		mostrarPanel() {
+			this.isOpen = true;
+			this.dom.container.classList.add('convoca-open');
+			this.dom.container.setAttribute('aria-hidden', 'false');
+			if (this.dom.toggle) {
+				this.dom.toggle.setAttribute('aria-label', 'Cerrar asistente virtual');
+				this.dom.toggle.setAttribute('aria-expanded', 'true');
+			}
+			this.dom.widget?.classList.remove('convoca-idle');
+			if (this.dom.input) this.dom.input.focus();
+		}
+
+		/**
+		 * Marca el intento como fallido y deja el error visible dentro del panel abierto.
+		 *
+		 * @param {string} mensaje
+		 */
+		fallar(mensaje) {
+			this.loadFailed = true;
+			this.showError(mensaje);
+		}
+
 		close() {
-			if (!this.isOpen) return;
+			// En modo embebido no hay botón que abra ni cierre: cerrar dejaría el chat visible con
+			// aria-hidden="true" y el foco de teclado entrando en contenido oculto a AT
+			// (assistant#101).
+			if (this.inline || !this.isOpen) return;
 			this.isOpen = false;
 			this.dom.container.classList.remove('convoca-open');
 			this.dom.container.setAttribute('aria-hidden', 'true');
 			if (this.dom.toggle) {
 				this.dom.toggle.setAttribute('aria-label', 'Abrir asistente virtual');
+				this.dom.toggle.setAttribute('aria-expanded', 'false');
 				this.dom.toggle.focus();
 			}
 		}
 
 		toggle() {
-			this.isOpen ? this.close() : this.open();
+			// Con un error visible, el clic reintenta en vez de cerrar (assistant#99).
+			if (this.isOpen && !this.loadFailed) {
+				this.close();
+			} else {
+				this.open();
+			}
 		}
 
 		/* ── Send message ───────────────────────── */
@@ -825,8 +869,9 @@
 		}
 
 		onGlobalKey(e) {
-			// Escape to close
-			if (e.key === 'Escape' && this.isOpen) {
+			// Escape to close. En modo embebido el chat no se cierra: sigue visible y aria-hidden
+			// dejaría el foco dentro de contenido oculto a las tecnologías de apoyo (assistant#101).
+			if (e.key === 'Escape' && this.isOpen && !this.inline) {
 				this.close();
 				return;
 			}

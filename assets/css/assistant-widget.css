@@ -77,6 +77,12 @@
 	box-shadow: 0 6px 20px rgba(0,0,0,0.25);
 }
 
+/* El atributo `hidden` (shortcode embebido: sobra el botón flotante) tiene que ganar a la regla
+   `display: flex` de arriba: si no, el botón se sigue viendo sobre el chat embebido (assistant#102). */
+.convoca-assistant-toggle[hidden] {
+	display: none;
+}
+
 .convoca-assistant-toggle:focus-visible {
 	outline: 3px solid var(--convoca-primary);
 	outline-offset: 3px;

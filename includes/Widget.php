@@ -308,7 +308,6 @@ class Widget {
 			);
 		}
 
-		return '<div class="convoca-assistant-inline" role="dialog" aria-label="' .
-			esc_attr__( 'Asistente Virtual', 'convoca-assistant' ) . '"></div>';
+		return '<div class="convoca-assistant-inline"></div>';
 	}
 }
