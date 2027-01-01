@@ -684,6 +684,19 @@ namespace {
 			/** Consultas ejecutadas con query(). */
 			public $consultas = array();
 
+			/** Respuestas preparadas para get_col(). */
+			public $cols = array();
+
+			/**
+			 * Devuelve la siguiente columna preparada.
+			 *
+			 * @param string $sql Consulta.
+			 * @return array<int, string>
+			 */
+			public function get_col( $sql = '' ) {
+				return (array) ( array_shift( $this->cols ) ?? array() );
+			}
+
 			/**
 			 * Devuelve la siguiente respuesta preparada.
 			 *

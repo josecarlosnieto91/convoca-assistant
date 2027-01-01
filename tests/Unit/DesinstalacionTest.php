@@ -112,6 +112,36 @@ class DesinstalacionTest extends TestCase
 		}
 	}
 
+	/**
+	 * Los restos que quedaban tras desinstalar (assistant#93): cerrojo del reconstruidor, bandera
+	 * de conservar datos, aviso de activación, límites por IP y la meta del paquete de arranque.
+	 */
+	public function test_no_deja_restos_del_reconstruidor_ni_del_paquete_de_arranque(): void
+	{
+		$GLOBALS['_assistant_options']['convoca_assistant_index_rebuild_lock'] = time();
+		$GLOBALS['_assistant_options']['convoca_uninstall_keep_data']         = 0;
+		$GLOBALS['_assistant_transients']['convoca_assistant_aviso_activacion'] = 'falló el índice';
+		$GLOBALS['_assistant_transients']['convoca_assistant_idx_0123abcd']     = 3;
+		$GLOBALS['_assistant_transients']['convoca_ratelimit_9f8e7d']           = 1;
+		$GLOBALS['_assistant_meta'][501]['_convoca_assistant_arranque']         = '1';
+		$GLOBALS['wpdb']->cols = [
+			['_transient_convoca_assistant_idx_0123abcd', '_transient_timeout_convoca_assistant_idx_0123abcd'],
+			['_transient_convoca_ratelimit_9f8e7d', '_transient_timeout_convoca_ratelimit_9f8e7d'],
+			[],
+			[],
+		];
+
+		$this->desinstalar();
+
+		$this->assertArrayNotHasKey('convoca_assistant_index_rebuild_lock', $GLOBALS['_assistant_options'], 'el cerrojo del reconstruidor no puede sobrevivir al plugin');
+		$this->assertArrayNotHasKey('convoca_uninstall_keep_data', $GLOBALS['_assistant_options'], 'la bandera de conservar datos tampoco');
+		$this->assertArrayNotHasKey('convoca_assistant_aviso_activacion', $GLOBALS['_assistant_transients']);
+		$this->assertArrayNotHasKey('convoca_assistant_idx_0123abcd', $GLOBALS['_assistant_transients']);
+		$this->assertArrayNotHasKey('convoca_ratelimit_9f8e7d', $GLOBALS['_assistant_transients']);
+		$this->assertArrayNotHasKey('_convoca_assistant_arranque', $GLOBALS['_assistant_meta'][501] ?? [], 'la meta del paquete de arranque no se queda en las FAQs');
+		$this->assertSame([], array_merge(...array_values($GLOBALS['_assistant_meta'])));
+	}
+
 	public function test_no_toca_las_opciones_de_otros(): void
 	{
 		$this->desinstalar();
@@ -213,7 +243,7 @@ class DesinstalacionTest extends TestCase
 		$this->assertStringContainsString('BORRADOS:0', $sin, 'sin WP_UNINSTALL_PLUGIN no se borra nada');
 
 		$con = $this->ejecutar($script, '1');
-		$this->assertStringContainsString('BORRADOS:9', $con, 'con la constante, las nueve opciones: así se sabe que la guarda es la que corta');
+		$this->assertStringContainsString('BORRADOS:11', $con, 'con la constante, las once opciones: así se sabe que la guarda es la que corta');
 
 		unlink($script);
 	}
