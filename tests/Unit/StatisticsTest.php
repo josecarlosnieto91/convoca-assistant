@@ -120,13 +120,15 @@ class StatisticsTest extends TestCase
         $GLOBALS['wpdb']->resultados = [
             [['query' => 'socios', 'count' => 4, 'avg_score' => 0.9]],
             [['day' => '2026-10-01', 'count' => 3]],
+            // Lista de «sin respuesta» vigente (misma definición que la pantalla y el aviso).
+            [['query' => 'sin respuesta', 'count' => 3, 'last_seen' => '2026-10-01 10:00:00']],
         ];
 
         $cifras = Statistics::get_stats(7);
 
         $this->assertSame(10, $cifras['total']);
         $this->assertSame(7, $cifras['found']);
-        $this->assertSame(3, $cifras['not_found'], 'lo no encontrado se deriva, no se pregunta aparte');
+        $this->assertSame(1, $cifras['not_found'], 'el panel cuenta lo mismo que la pantalla «Sin respuesta» (assistant#112)');
         $this->assertSame(70.0, $cifras['resolution_rate']);
         $this->assertSame(0.8123, $cifras['avg_score'], 'redondeado a 4 decimales');
         $this->assertSame(34.57, $cifras['avg_time_ms'], 'redondeado a 2 decimales');
@@ -144,6 +146,34 @@ class StatisticsTest extends TestCase
         $this->assertSame(0, $cifras['total']);
         $this->assertSame(0, $cifras['resolution_rate'], 'un panel sin datos no puede enseñar NAN');
         $this->assertSame(0.0, $cifras['avg_score']);
+    }
+
+    public function test_en_el_panel_los_saludos_no_cuentan_ni_salen_en_top_consultas(): void
+    {
+        $GLOBALS['wpdb']->vars = [4, 1, 0.5, 10.0];
+        $GLOBALS['wpdb']->resultados = [
+            [
+                ['query' => 'hola', 'count' => 2, 'avg_score' => 0],
+                ['query' => '¿Cuánto cuesta?', 'count' => 1, 'avg_score' => 0.8],
+                ['query' => 'Buenas tardes', 'count' => 1, 'avg_score' => 0],
+            ],
+            [],
+            [
+                ['query' => 'hola', 'count' => 2, 'last_seen' => '2026-10-01 10:00:00'],
+                ['query' => 'xyzzy', 'count' => 1, 'last_seen' => '2026-10-01 10:00:00'],
+            ],
+        ];
+
+        $cifras = Statistics::get_stats(7);
+
+        $queries = array_column($cifras['top_queries'], 'query');
+        $this->assertSame(['¿Cuánto cuesta?'], $queries, 'los saludos no ensucian «Top consultas»');
+        $this->assertSame(1, $cifras['not_found'], 'ni cuentan como consultas sin respuesta');
+
+        $this->assertTrue(Statistics::es_saludo('Hola!'));
+        $this->assertTrue(Statistics::es_saludo('buenas tardes'));
+        $this->assertFalse(Statistics::es_saludo('¿Cómo puedo hacerme socio?'));
+        $this->assertFalse(Statistics::es_saludo('cuota'));
     }
 
     // ── las últimas consultas ───────────────────────────────────────────────────────
