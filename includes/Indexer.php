@@ -226,15 +226,12 @@ class Indexer {
 	 * @return array{success: bool, count?: int, size?: int, error?: string}
 	 */
 	public static function regenerate(): array {
-		// Estado propio de la clase, no `$GLOBALS` (assistant#48). Con una variable global, una
-		// regeneración anidada —un `save_post` que dispara otra mientras la primera escribe— pisaba la
-		// marca y la de fuera borraba el «sucio» de un guardado concurrente.
-		// Si quedó un nivel abierto de una llamada que salió por un `return` temprano y ya no hay lock,
-		// la pila está sucia: se descarta en vez de bloquear todas las reconstrucciones siguientes.
-		if ( ! empty( self::$pila_dirty ) && false === get_transient( self::MARCA_RECONSTRUCCION ) ) {
-			self::$pila_dirty = array();
-		}
-
+		// Estado propio de la clase, no `$GLOBALS` (assistant#48). El nivel de anidamiento se
+		// detecta con la pila, que se cierra siempre en el `finally`. Antes se consultaba
+		// `get_transient( MARCA_RECONSTRUCCION )` para decidir si la pila estaba sucia, pero el
+		// cerrojo se guarda con `add_option()`/`get_option()`: el transient nunca existía, la
+		// condición era siempre cierta y la llamada anidada volvía a reconstruir encima de la
+		// primera (assistant#90).
 		self::$pila_dirty[] = (int) get_transient( 'convoca_assistant_index_dirty' );
 		$nivel              = count( self::$pila_dirty );
 
@@ -253,6 +250,21 @@ class Indexer {
 			);
 		}
 
+		try {
+			return self::reconstruir_indice();
+		} finally {
+			// Salga como salga (éxito, error temprano o excepción), el nivel se cierra: la pila no
+			// queda desequilibrada y la siguiente reconstrucción no se confunde con una anidada.
+			array_pop( self::$pila_dirty );
+		}
+	}
+
+	/**
+	 * Cuerpo de la reconstrucción, sin la guarda de anidamiento ni la pila (las lleva regenerate()).
+	 *
+	 * @return array{success: bool, count?: int, size?: int, error?: string}
+	 */
+	private static function reconstruir_indice(): array {
 		/**
 		 * Fires before the index is regenerated.
 		 */
@@ -405,9 +417,6 @@ class Indexer {
 			delete_transient( 'convoca_assistant_index_dirty' );
 			delete_transient( 'convoca_assistant_index_debounce' );
 		}
-
-		// Se cierra el nivel, salga como salga.
-		array_pop( self::$pila_dirty );
 
 		/**
 		 * Fires after the index has been regenerated.
