@@ -247,13 +247,15 @@ class Installer {
 	public static function activate(): void {
 		self::db_init();
 		self::maybe_upgrade();
-		flush_rewrite_rules();
 
 		// En la petición de activación `init` ya se disparó: los CPT que Knowledge_Base engancha
-		// allí no existen todavía y el índice de la activación salía sin ellos (las 6 FAQs del
-		// paquete de arranque no entraban; assistant#87). Se registran aquí antes de indexar,
-		// como el ejemplo de la documentación de register_post_type() para vaciar reglas.
+		// allí no existen todavía. Si se vacían las reglas antes de registrarlos, la opción
+		// `rewrite_rules` se guarda sin `/faq/` ni `/knowledge-base/` y ambas URLs dan 404 hasta
+		// guardar Enlaces permanentes (assistant#88); y el índice salía sin las 6 FAQs del paquete
+		// de arranque (assistant#87). Se registran primero, como en el ejemplo de la documentación
+		// de register_post_type() para vaciar reglas en la activación.
 		self::registrar_tipos_de_contenido();
+		flush_rewrite_rules();
 
 		// El paquete de arranque: sin él, el asistente nace vacío y las preguntas de siempre (la cuota,
 		// dónde está el centro) se quedan sin respuesta hasta que alguien se siente a escribir (assistant#12).

@@ -112,6 +112,24 @@ class ActivacionIndiceTest extends TestCase
 	}
 
 	/**
+	 * El vaciado de reglas de reescritura ocurre con los CPT ya registrados.
+	 *
+	 * `flush_rewrite_rules()` guarda en la opción `rewrite_rules` lo que haya registrado en ese
+	 * momento: si se llama antes de registrar FAQ y KB, las reglas de `/faq/` y `/knowledge-base/`
+	 * desaparecen y dan 404 hasta que alguien guarda Enlaces permanentes (assistant#88).
+	 */
+	public function test_el_vaciado_de_reglas_ve_los_cpt_registrados(): void
+	{
+		Installer::activate();
+
+		$this->assertNotEmpty( $GLOBALS['convoca_as_flush'], 'la activación tiene que vaciar las reglas' );
+		$ultimo = end( $GLOBALS['convoca_as_flush'] );
+
+		$this->assertContains( 'convoca_faq', $ultimo, 'las reglas de /faq/ se guardan si el CPT existe al vaciar' );
+		$this->assertContains( 'convoca_kb', $ultimo, 'y las de /knowledge-base/' );
+	}
+
+	/**
 	 * Y con los CPT dentro, los proveedores de FAQ y KB quedan activos al indexar.
 	 */
 	public function test_los_proveedores_de_faq_y_kb_quedan_activos_al_activar(): void
