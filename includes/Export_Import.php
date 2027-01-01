@@ -220,19 +220,27 @@ class Export_Import {
 
 		// Redirect back with success and what was imported (assistant#109): antes volvía
 		// solo con `imported=1` y no decía cuántas FAQs o artículos se habían creado.
-		wp_safe_redirect(
-			add_query_arg(
-				array_merge(
-					array(
-						'page'     => 'convoca-assistant-tools',
-						'imported' => '1',
-					),
-					$resultado
-				),
-				admin_url( 'admin.php' )
-			)
-		);
+		wp_safe_redirect( self::url_de_exito( $resultado ) );
 		exit;
+	}
+
+	/**
+	 * URL de vuelta a Herramientas con el resultado de la importación (assistant#109).
+	 *
+	 * @param array<string, int|string> $resultado Recuentos de lo importado.
+	 * @return string
+	 */
+	private static function url_de_exito( array $resultado ): string {
+		return add_query_arg(
+			array_merge(
+				array(
+					'page'     => 'convoca-assistant-tools',
+					'imported' => '1',
+				),
+				$resultado
+			),
+			admin_url( 'admin.php' )
+		);
 	}
 
 	/**

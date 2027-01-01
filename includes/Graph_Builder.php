@@ -209,45 +209,9 @@ class Graph_Builder {
 			return $fallo;
 		}
 
-		// Escritura atómica como la del índice (assistant#95): a un temporal en el mismo
-		// directorio y `rename`, serializado con el mismo cerrojo `index.lock` que usa
-		// Indexer::regenerate(). Antes era un `file_put_contents()` directo sobre graph.json y
-		// un lector podía recibir el JSON truncado.
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
-		$cerrojo = fopen( $dir . 'index.lock', 'c' );
-		if ( false === $cerrojo ) {
+		$size = self::escribir_bajo_cerrojo( $dir, (string) $json );
+		if ( null === $size ) {
 			return $fallo;
-		}
-
-		$size = false;
-
-		try {
-			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_flock
-			if ( ! flock( $cerrojo, LOCK_EX ) ) {
-				return $fallo;
-			}
-
-			$tmp = $dir . 'graph.json.tmp.' . wp_generate_password( 16, false );
-
-			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
-			$escritos = file_put_contents( $tmp, $json );
-			// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- mismo directorio, reemplazo atómico.
-			$movido = false !== $escritos && rename( $tmp, $dir . 'graph.json' );
-
-			if ( file_exists( $tmp ) ) {
-				wp_delete_file( $tmp );
-			}
-
-			if ( ! $movido || false === $escritos ) {
-				return $fallo;
-			}
-
-			$size = (int) $escritos;
-		} finally {
-			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_flock
-			flock( $cerrojo, LOCK_UN );
-			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
-			fclose( $cerrojo );
 		}
 
 		/**
@@ -263,6 +227,56 @@ class Graph_Builder {
 			'edges'   => count( $graph['edges'] ),
 			'size'    => $size,
 		);
+	}
+
+	/**
+	 * Escribe graph.json a un temporal y lo renombra bajo el mismo cerrojo que el índice.
+	 *
+	 * Antes era un `file_put_contents()` directo sobre graph.json y un lector podía recibir
+	 * el JSON truncado (assistant#95). El cerrojo es `index.lock`, el mismo que usa
+	 * `Indexer::regenerate()`.
+	 *
+	 * @param string $dir  Directorio del índice (con barra final).
+	 * @param string $json Contenido ya codificado.
+	 * @return int|null Bytes escritos, o null si no se pudo escribir.
+	 */
+	private static function escribir_bajo_cerrojo( string $dir, string $json ): ?int {
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
+		$cerrojo = fopen( $dir . 'index.lock', 'c' );
+		if ( false === $cerrojo ) {
+			return null;
+		}
+
+		$size = null;
+
+		try {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_flock
+			if ( ! flock( $cerrojo, LOCK_EX ) ) {
+				return null;
+			}
+
+			$tmp = $dir . 'graph.json.tmp.' . wp_generate_password( 16, false );
+
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+			$escritos = file_put_contents( $tmp, $json );
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- mismo directorio, reemplazo atómico.
+			$movido = false !== $escritos && rename( $tmp, $dir . 'graph.json' );
+
+			if ( file_exists( $tmp ) ) {
+				wp_delete_file( $tmp );
+			}
+
+			if ( $movido && false !== $escritos ) {
+				$size = (int) $escritos;
+			}
+		} finally {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_flock
+			flock( $cerrojo, LOCK_UN );
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+			fclose( $cerrojo );
+		}
+
+		return $size;
 	}
 
 	/**

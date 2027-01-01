@@ -259,13 +259,24 @@ class Settings {
 			}
 		}
 
-		if ( array() !== $acotados ) {
-			set_transient( 'convoca_assistant_ajustes_acotados', array_values( array_unique( $acotados ) ), 60 );
-		} else {
-			delete_transient( 'convoca_assistant_ajustes_acotados' );
-		}
+		self::recordar_acotados( $acotados );
 
 		return $output;
+	}
+
+	/**
+	 * Deja apuntado (60 s) qué ajustes se han acotado, para que el panel lo diga (assistant#108).
+	 *
+	 * @param array<int, string> $acotados Claves acotadas.
+	 * @return void
+	 */
+	private static function recordar_acotados( array $acotados ): void {
+		if ( array() === $acotados ) {
+			delete_transient( 'convoca_assistant_ajustes_acotados' );
+			return;
+		}
+
+		set_transient( 'convoca_assistant_ajustes_acotados', array_values( array_unique( $acotados ) ), 60 );
 	}
 
 	/**
