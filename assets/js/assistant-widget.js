@@ -257,6 +257,75 @@
 
 		/* ── Send message ───────────────────────── */
 
+		/**
+		 * Pregunta al endpoint /search del servidor y devuelve los resultados normalizados.
+		 *
+		 * El servidor devuelve `exact_title`; el widget mira `exactTitle` (assistant#97).
+		 *
+		 * @param {string} query
+		 * @returns {Promise<Array>}
+		 */
+		async buscarEnServidor(query) {
+			const respuesta = await fetch(this.config.restUrl + 'search', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': this.config.nonce },
+				body: JSON.stringify({ query }),
+			});
+			const datos = respuesta.ok ? await respuesta.json() : { results: [] };
+			return this.normalizarResultadosServidor(datos);
+		}
+
+		/**
+		 * Pasa los resultados de /search a la forma que usa el render del widget.
+		 *
+		 * @param {Object} datos Respuesta del endpoint.
+		 * @returns {Array}
+		 */
+		normalizarResultadosServidor(datos) {
+			const lista = Array.isArray(datos?.results) ? datos.results : [];
+			return lista
+				.filter(r => r && r.entry && typeof r.entry === 'object')
+				.map(r => ({
+					entry: r.entry,
+					score: parseFloat(r.score) || 0,
+					exactTitle: !!(r.exact_title || r.exactTitle),
+				}));
+		}
+
+		/**
+		 * Agrupa resultados por categoría como hace el motor de cliente (para el modo Servidor).
+		 *
+		 * @param {Array} resultados Resultados normalizados.
+		 * @returns {Array}
+		 */
+		agruparResultados(resultados) {
+			const clusters = [];
+			const vistos = new Set();
+
+			for (const resultado of resultados) {
+				const entry = resultado.entry;
+				const cats = entry.categories || [];
+				const tema = cats.length > 0 ? cats[0] : '';
+				let cluster = clusters.find(c => c.theme === tema);
+				if (!cluster) {
+					cluster = { theme: tema, entries: [], scores: [] };
+					clusters.push(cluster);
+				}
+				if (!vistos.has(entry.id)) {
+					cluster.entries.push(entry);
+					cluster.scores.push(resultado.score);
+					vistos.add(entry.id);
+				}
+			}
+
+			for (const c of clusters) {
+				c.avgScore = c.scores.reduce((a, b) => a + b, 0) / (c.scores.length || 1);
+				c.entries = c.entries.slice(0, 3);
+			}
+
+			return clusters.sort((a, b) => b.avgScore - a.avgScore).slice(0, 3);
+		}
+
 		async send(text) {
 			const query = (text || this.dom.input.value).trim();
 			if (!query || !this.chat?.ready) return;
@@ -288,17 +357,11 @@
 
 			if (mode === 'server' || mode === 'both') {
 				// El ajuste «Servidor»/«Ambos» llega al front y cambia el motor de verdad.
-				const respuesta = await fetch(this.config.restUrl + 'search', {
-					method: 'POST',
-					headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': this.config.nonce },
-					body: JSON.stringify({ query }),
-				});
-				const datos = respuesta.ok ? await respuesta.json() : { results: [] };
-				const servidor = Array.isArray(datos.results) ? datos.results : [];
+				const servidor = await this.buscarEnServidor(query);
 				if (mode === 'server') {
 					results  = servidor;
-					clusters = [{ label: '', items: servidor }];
-					related  = [];
+					clusters = this.agruparResultados(servidor);
+					related  = this.chat.getRelatedContent ? this.chat.getRelatedContent(servidor) : [];
 				} else {
 					const local = this.chat.search(query);
 					const vistos = new Set(servidor.map(r => r.entry?.id));
@@ -308,6 +371,17 @@
 				}
 			} else {
 				({ results, clusters, related } = this.chat.search(query));
+
+				// Respaldo en servidor (assistant#91): con el modo Cliente y el ajuste activo, si
+				// el navegador no encuentra nada se pregunta al endpoint /search.
+				if (results.length === 0 && this.config.settings?.searchFallback) {
+					const servidor = await this.buscarEnServidor(query);
+					if (servidor.length > 0) {
+						results  = servidor;
+						clusters = this.agruparResultados(servidor);
+						related  = this.chat.getRelatedContent ? this.chat.getRelatedContent(servidor) : [];
+					}
+				}
 			}
 			const elapsed = Math.round(performance.now() - start);
 
@@ -345,6 +419,10 @@
 		 */
 		showClusteredResults(clusters, results, query, elapsed) {
 			const hasMultipleThemes = clusters.length > 1;
+			// En modo «Servidor» se listan todas las fuentes aunque caigan en un solo tema: el
+			// endpoint devuelve hasta `search_max_results` y antes solo se veía la primera
+			// (assistant#97). En cliente se mantiene el comportamiento de siempre.
+			const listarFuentes = hasMultipleThemes || (this.config.settings?.searchMode === 'server' && results.length > 1);
 
 			// Respuesta directa si el mejor resultado es una fuente prioritaria con
 			// alta confianza (p. ej. match exacto de título en una FAQ). Así el chat
@@ -364,7 +442,7 @@
 				return;
 			}
 
-			if (hasMultipleThemes && clusters.length >= 2) {
+			if (listarFuentes && clusters.length >= 1) {
 				// Hybrid response
 				const sourceCount = results.length;
 				const div = document.createElement('div');
@@ -373,7 +451,8 @@
 				let html = `<div class="convoca-message-text"><p><strong>He encontrado información en ${sourceCount} fuentes:</strong></p></div>`;
 
 				for (const cluster of clusters) {
-					html += `<div class="convoca-cluster"><div class="convoca-cluster-theme">📂 ${this.escapeHtml(cluster.theme)}</div>`;
+					const themeLabel = cluster.theme || this.config.i18n?.resultsLabel || 'Resultados';
+					html += `<div class="convoca-cluster"><div class="convoca-cluster-theme">📂 ${this.escapeHtml(themeLabel)}</div>`;
 					for (const entry of cluster.entries) {
 						const sourceLabel = entry.type === 'convoca_faq' ? 'FAQ' :
 						                   entry.type === 'convoca_kb' ? 'Base de Conocimiento' :

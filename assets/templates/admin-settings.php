@@ -66,8 +66,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 					</td>
 				</tr>
 				<tr>
-					<th scope="row"><?php esc_html_e( 'Fallback servidor', 'convoca-assistant' ); ?></th>
-					<td><input type="checkbox" name="convoca_assistant_settings[search_fallback]" value="1" <?php checked( $settings['search_fallback'] ); ?> /></td>
+					<th scope="row" id="convoca-th-search-fallback"><?php esc_html_e( 'Respaldo en servidor', 'convoca-assistant' ); ?></th>
+					<td>
+						<input type="checkbox" id="convoca-field-search-fallback" name="convoca_assistant_settings[search_fallback]" value="1" aria-labelledby="convoca-th-search-fallback" <?php checked( $settings['search_fallback'] ); ?> />
+						<p class="description"><?php esc_html_e( 'Con el modo Cliente: si la búsqueda en el navegador no encuentra nada, pregunta al servidor.', 'convoca-assistant' ); ?></p>
+					</td>
 				</tr>
 				<tr>
 					<th scope="row"><?php esc_html_e( 'Máx. resultados', 'convoca-assistant' ); ?></th>
