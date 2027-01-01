@@ -23,7 +23,7 @@ The plugin automatically builds a JSON index of all your publishable content (po
 * **No AI, no cloud** — Everything is local. No external calls, no recurring costs. Your content never leaves your server.
 * **Extremely fast** — The index downloads once in the browser. Searches take less than 5ms.
 * **Automatic knowledge base** — The index is generated from your existing content. No manual setup.
-* **Modern floating widget** — Conversational interface with dark mode, responsive and accessible (WCAG).
+* **Modern floating widget** — Conversational interface with dark mode and responsive layout.
 * **Smart synonyms** — Define synonyms to improve search accuracy.
 * **Built-in analytics** — Queries, resolution rate, average time, unanswered questions.
 * **GDPR friendly** — Anonymous logging (hashed User-Agent with site salt, no IP stored), page URLs stored without query string, daily retention cleanup (configurable, 90 days by default), option to disable logging.
@@ -34,7 +34,7 @@ The plugin automatically builds a JSON index of all your publishable content (po
 
 1. Upload the `convoca-assistant` folder to `/wp-content/plugins/`
 2. Activate the plugin through the 'Plugins' screen in WordPress
-3. Go to **Convoca Assistant > Settings** to configure
+3. Go to **Convoca Assistant > Ajustes** to configure
 4. The floating widget will appear automatically on your site
 
 = Creating FAQ content =
@@ -44,7 +44,7 @@ The plugin registers two custom post types:
 * **FAQ** (`convoca_faq`) — Frequently asked questions with answers
 * **Knowledge Base** (`convoca_kb`) — Help articles
 
-Both are managed from **Convoca Assistant > Knowledge** or directly from the posts menu.
+Both are managed from **Convoca Assistant > Conocimiento** or directly from the posts menu.
 
 == Frequently Asked Questions ==
 
@@ -71,14 +71,6 @@ No. Convoca Core is optional. Without it, the plugin works standalone using its 
 = Can I add WooCommerce products? =
 
 Yes. If WooCommerce is active, you can enable products as a knowledge source from the settings page.
-
-== Screenshots ==
-
-1. Floating widget in the bottom-right corner
-2. Open chat showing suggestions and messages
-3. Admin panel: Dashboard with statistics
-4. Synonym editor
-5. Widget settings
 
 == Changelog ==
 

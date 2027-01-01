@@ -21,6 +21,7 @@ class Admin {
 		add_action( 'admin_menu', array( __CLASS__, 'register_menu' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue_admin_assets' ) );
 		add_action( 'admin_notices', array( __CLASS__, 'aviso_sin_respuesta' ) );
+		add_action( 'admin_notices', array( __CLASS__, 'aviso_arranque' ) );
 		add_action( 'admin_notices', array( __CLASS__, 'aviso_activacion' ) );
 		add_action( 'admin_post_convoca_assistant_instalar_arranque', array( __CLASS__, 'handle_instalar_arranque' ) );
 	}
@@ -151,6 +152,12 @@ class Admin {
 				'clearNonce'   => wp_create_nonce( 'convoca_assistant_clear_logs' ),
 				'createFaqUrl' => admin_url( 'post-new.php?post_type=convoca_faq' ),
 				'indexStats'   => Indexer::get_stats(),
+				'i18n'         => array(
+					'regeneratedNow' => __( 'Ahora mismo', 'convoca-assistant' ),
+					// Para que Intl formatee las fechas en el idioma del sitio (assistant#115).
+					'dateLocale'     => str_replace( '_', '-', get_locale() ),
+					'newTabHint'     => __( 'se abre en una pestaña nueva', 'convoca-assistant' ),
+				),
 			)
 		);
 	}
@@ -195,6 +202,9 @@ class Admin {
 	/**
 	 * El aviso del panel: lo que el asistente no supo contestar, con su enlace.
 	 *
+	 * Solo en las pantallas del asistente y solo cuando hay consultas pendientes: el aviso del
+	 * paquete de arranque vive en aviso_arranque() (assistant#118, #117).
+	 *
 	 * @return void
 	 */
 	public static function aviso_sin_respuesta(): void {
@@ -208,42 +218,69 @@ class Admin {
 		}
 
 		$sin_respuesta = Statistics::unanswered_this_week();
-		$instalado     = Starter_Pack::esta_instalado();
 
-		if ( $sin_respuesta < 1 && $instalado ) {
+		if ( $sin_respuesta < 1 ) {
 			return;
 		}
 
 		echo '<div class="notice notice-warning"><p><strong>' . esc_html__( 'Convoca Assistant', 'convoca-assistant' ) . '</strong> — ';
+		echo esc_html(
+			sprintf(
+				/* translators: %d: número de consultas sin respuesta esta semana. */
+				_n(
+					'Hay %d consulta sin respuesta esta semana.',
+					'Hay %d consultas sin respuesta esta semana.',
+					$sin_respuesta,
+					'convoca-assistant'
+				),
+				(int) $sin_respuesta
+			)
+		);
+		echo ' <a href="' . esc_url( admin_url( 'admin.php?page=convoca-assistant-unanswered' ) ) . '">'
+			. esc_html__( 'Verlas y responderlas', 'convoca-assistant' ) . '</a>';
+		echo '</p></div>';
+	}
 
-		if ( $sin_respuesta > 0 ) {
-			echo esc_html(
-				sprintf(
-					/* translators: %d: número de consultas sin respuesta esta semana. */
-					_n(
-						'hay %d consulta sin respuesta esta semana.',
-						'hay %d consultas sin respuesta esta semana.',
-						$sin_respuesta,
-						'convoca-assistant'
-					),
-					(int) $sin_respuesta
-				)
-			);
-			echo ' <a href="' . esc_url( admin_url( 'admin.php?page=convoca-assistant-unanswered' ) ) . '">'
-				. esc_html__( 'Verlas y responderlas', 'convoca-assistant' ) . '</a>';
-		} else {
-			esc_html_e( 'no hay consultas sin respuesta esta semana.', 'convoca-assistant' );
+	/**
+	 * Aviso de que falta el paquete de arranque (assistant#117).
+	 *
+	 * El widget se publica activo por defecto con la base vacía y la CTA para instalar el paquete
+	 * solo vivía dentro de las 7 pantallas del asistente: quien activaba el plugin y seguía en
+	 * Escritorio o Plugins no veía ninguna indicación. Ahora sale también en Escritorio y Plugins.
+	 *
+	 * @return void
+	 */
+	public static function aviso_arranque(): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
 		}
 
-		if ( ! $instalado ) {
-			echo ' · ' . esc_html__( 'Todavía no tiene preguntas de arranque:', 'convoca-assistant' ) . ' ';
-			printf(
-				'<a class="button button-secondary" href="%s">%s</a>',
-				esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=convoca_assistant_instalar_arranque' ), 'convoca_assistant_arranque' ) ),
-				esc_html__( 'Instalar el paquete de arranque', 'convoca-assistant' )
-			);
+		$pantalla = get_current_screen();
+		if ( ! $pantalla ) {
+			return;
 		}
 
+		$id            = (string) $pantalla->id;
+		$es_asistente  = false !== strpos( $id, 'convoca-assistant' );
+		$es_onboarding = in_array( $id, array( 'dashboard', 'plugins' ), true );
+
+		if ( ! $es_asistente && ! $es_onboarding ) {
+			return;
+		}
+
+		if ( Starter_Pack::esta_instalado() ) {
+			return;
+		}
+
+		echo '<div class="notice notice-warning"><p><strong>' . esc_html__( 'Convoca Assistant', 'convoca-assistant' ) . '</strong> — ';
+		esc_html_e( 'el asistente todavía no tiene preguntas de arranque y el widget ya está activo.', 'convoca-assistant' );
+		echo ' <a href="' . esc_url( admin_url( 'admin.php?page=convoca-assistant-settings' ) ) . '">'
+			. esc_html__( 'Desactiva el widget o instala el paquete de arranque', 'convoca-assistant' ) . '</a>: ';
+		printf(
+			'<a class="button button-secondary" href="%s">%s</a>',
+			esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=convoca_assistant_instalar_arranque' ), 'convoca_assistant_arranque' ) ),
+			esc_html__( 'Instalar el paquete de arranque', 'convoca-assistant' )
+		);
 		echo '</p></div>';
 	}
 

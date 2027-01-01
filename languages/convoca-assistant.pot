@@ -1134,3 +1134,112 @@ msgstr ""
 #: includes/Widget.php:178
 msgid "¡Gracias por tu feedback!"
 msgstr ""
+
+
+msgid "Últimas consultas (20 más recientes, sin límite de fecha)"
+msgstr ""
+
+msgid "Últimas consultas registradas"
+msgstr ""
+
+msgid "Puntuación"
+msgstr ""
+
+msgid "Clic"
+msgstr ""
+
+msgid "Convoca Assistant — Resumen"
+msgstr ""
+
+msgid "Consultas más frecuentes"
+msgstr ""
+
+#. translators: %s: lista de ajustes que se han acotado.
+#, php-format
+msgid "Algunos valores estaban fuera de rango y se han ajustado: %s"
+msgstr ""
+
+msgid "Respaldo en servidor"
+msgstr ""
+
+msgid "Las fuentes activas y sus pesos por tipo de contenido se configuran en"
+msgstr ""
+
+msgid "Prioridad de respuesta"
+msgstr ""
+
+msgid "Contacto cuando no hay respuesta"
+msgstr ""
+
+msgid "Avanzado"
+msgstr ""
+
+msgid "Umbral de Fuse"
+msgstr ""
+
+msgid "Distancia de Fuse"
+msgstr ""
+
+msgid "Peso de cada componente en la puntuación del buscador."
+msgstr ""
+
+msgid "Sinónimo actualizado."
+msgstr ""
+
+msgid "Escribe un término para el sinónimo."
+msgstr ""
+
+msgid "Sinónimos definidos"
+msgstr ""
+
+msgid "Palabras vacías"
+msgstr ""
+
+msgid "Guardar palabras vacías"
+msgstr ""
+
+#. translators: %d: número de ajustes importados.
+#, php-format
+msgid "Importación completada: se han aplicado %d ajustes."
+msgstr ""
+
+msgid "Qué exportar"
+msgstr ""
+
+msgid "Archivo JSON a importar"
+msgstr ""
+
+msgid "Depuración"
+msgstr ""
+
+msgid "Modo de depuración"
+msgstr ""
+
+msgid "Consulta de prueba"
+msgstr ""
+
+msgid "Ahora mismo"
+msgstr ""
+
+msgid "se abre en una pestaña nueva"
+msgstr ""
+
+#, php-format
+msgid "Hay %d consulta sin respuesta esta semana."
+msgid_plural "Hay %d consultas sin respuesta esta semana."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Desactiva el widget o instala el paquete de arranque"
+msgstr ""
+
+msgid "Resultados"
+msgstr ""
+
+msgid "Sugerencias:"
+msgstr ""
+
+#. translators: %s: nombre del asistente configurado en los ajustes.
+#, php-format
+msgid "¡Hola! Soy %s. ¿En qué puedo ayudarte? 😊"
+msgstr ""

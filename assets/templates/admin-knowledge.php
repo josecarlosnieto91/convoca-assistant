@@ -33,8 +33,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<p class="description"><?php esc_html_e( 'Marca las fuentes de conocimiento que quieres incluir en el asistente.', 'convoca-assistant' ); ?></p>
 			<table class="form-table">
 				<?php foreach ( $providers as $provider ) : ?>
+					<?php $convoca_clave = (string) $provider->get_setting_key(); ?>
 					<tr>
-						<th scope="row">
+						<th scope="row" id="convoca-th-<?php echo esc_attr( $convoca_clave ); ?>">
 							<?php echo esc_html( $provider->get_name() ); ?>
 							<?php if ( ! $provider->is_available() ) : ?>
 								<span class="description">(<?php esc_html_e( 'no disponible', 'convoca-assistant' ); ?>)</span>
@@ -42,9 +43,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 						</th>
 						<td>
 							<input type="checkbox"
-							       name="convoca_assistant_settings[<?php echo esc_attr( $provider->get_setting_key() ); ?>]"
+							       id="convoca-field-<?php echo esc_attr( $convoca_clave ); ?>"
+							       name="convoca_assistant_settings[<?php echo esc_attr( $convoca_clave ); ?>]"
 							       value="1"
-							       <?php checked( ! empty( $settings[ $provider->get_setting_key() ] ) ); ?>
+							       aria-labelledby="convoca-th-<?php echo esc_attr( $convoca_clave ); ?>"
+							       <?php checked( ! empty( $settings[ $convoca_clave ] ) ); ?>
 							       <?php disabled( ! $provider->is_available() ); ?> />
 							<span class="description"><?php echo esc_html( $provider->get_description() ); ?></span>
 						</td>
@@ -59,12 +62,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<table class="form-table">
 				<?php foreach ( $providers as $provider ) : ?>
 					<?php if ( ! $provider->is_available() ) { continue; } ?>
+					<?php $convoca_peso = 'weight_' . $provider->get_id(); ?>
 					<tr>
-						<th scope="row"><?php echo esc_html( $provider->get_name() ); ?></th>
+						<th scope="row" id="convoca-th-<?php echo esc_attr( $convoca_peso ); ?>"><?php echo esc_html( $provider->get_name() ); ?></th>
 						<td>
 							<input type="number"
-							       name="convoca_assistant_settings[weight_<?php echo esc_attr( $provider->get_id() ); ?>]"
-							       value="<?php echo esc_attr( $settings[ 'weight_' . $provider->get_id() ] ?? $provider->get_default_weight() ); ?>"
+							       id="convoca-field-<?php echo esc_attr( $convoca_peso ); ?>"
+							       name="convoca_assistant_settings[<?php echo esc_attr( $convoca_peso ); ?>]"
+							       aria-labelledby="convoca-th-<?php echo esc_attr( $convoca_peso ); ?>"
+							       value="<?php echo esc_attr( $settings[ $convoca_peso ] ?? $provider->get_default_weight() ); ?>"
 							       step="0.1" min="0" max="10" />
 							<span class="description">(<?php esc_html_e( 'defecto:', 'convoca-assistant' ); ?> <?php echo esc_html( $provider->get_default_weight() ); ?>)</span>
 						</td>

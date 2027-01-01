@@ -241,7 +241,7 @@ class Widget {
 					// Etiqueta y respuesta de cortesía de las sugerencias del chat (assistant#104, #118).
 					'suggestionsLabel' => __( 'Sugerencias:', 'convoca-assistant' ),
 					/* translators: %s: nombre del asistente configurado en los ajustes. */
-					'greetingReply'    => __( '¡Hola! Soy %s. ¿En qué puedo ayudarte? 😊', 'convoca-assistant' ),
+					'welcomeReply'     => __( '¡Hola! Soy %s. ¿En qué puedo ayudarte? 😊', 'convoca-assistant' ),
 				),
 				'lazyAssets'  => $lazy_assets,
 			)

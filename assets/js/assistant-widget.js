@@ -388,7 +388,7 @@
 			const normalized = query.toLowerCase().trim().replace(/[¿?!¡,.]/g, '');
 			if (greetings.includes(normalized) || greetings.some(g => normalized === g) || greetings.some(g => normalized.startsWith(g + ' '))) {
 				const name = this.config.settings?.title || 'Asistente Virtual';
-				const plantilla = this.config.i18n?.greetingReply || '¡Hola! Soy %s. ¿En qué puedo ayudarte? 😊';
+				const plantilla = this.config.i18n?.welcomeReply || '¡Hola! Soy %s. ¿En qué puedo ayudarte? 😊';
 				this.addBotMessage(plantilla.replace('%s', name));
 				// El saludo no es una consulta sin respuesta: no se registra (assistant#112).
 				return;

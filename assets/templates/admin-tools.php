@@ -41,7 +41,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<form method="get" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 					<input type="hidden" name="action" value="convoca_assistant_export" />
 					<?php wp_nonce_field( 'convoca_assistant_export' ); ?>
-					<select name="type">
+					<select name="type" aria-label="<?php esc_attr_e( 'Qué exportar', 'convoca-assistant' ); ?>">
 						<option value="knowledge"><?php esc_html_e( 'Conocimiento (FAQ + KB + sinónimos)', 'convoca-assistant' ); ?></option>
 						<option value="settings"><?php esc_html_e( 'Configuración', 'convoca-assistant' ); ?></option>
 					</select>
@@ -57,7 +57,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" enctype="multipart/form-data">
 					<input type="hidden" name="action" value="convoca_assistant_import" />
 					<?php wp_nonce_field( 'convoca_assistant_import' ); ?>
-					<input type="file" name="import_file" accept=".json" required />
+					<input type="file" name="import_file" accept=".json" required aria-label="<?php esc_attr_e( 'Archivo JSON a importar', 'convoca-assistant' ); ?>" />
 					<?php submit_button( __( 'Importar', 'convoca-assistant' ), 'secondary', 'submit', false ); ?>
 				</form>
 			</div>
@@ -72,26 +72,29 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<button class="button" id="convoca-clear-logs">
 			<?php esc_html_e( 'Limpiar logs antiguos', 'convoca-assistant' ); ?>
 		</button>
-		<span id="convoca-tools-msg" style="margin-left:10px;"></span>
+		<span id="convoca-tools-msg" role="status" aria-live="polite" style="margin-left:10px;"></span>
 	</div>
 
 	<div class="convoca-admin-card">
-		<h2><?php esc_html_e( 'Debug', 'convoca-assistant' ); ?></h2>
+		<h2><?php esc_html_e( 'Depuración', 'convoca-assistant' ); ?></h2>
 		<form method="post" action="options.php">
 			<?php settings_fields( 'convoca_assistant' ); ?>
 			<input type="hidden" name="convoca_assistant_settings[_screen]" value="tools" />
 			<?php $settings = Convoca\Assistant\Settings::get_all(); ?>
 			<table class="form-table">
 				<tr>
-					<th scope="row"><?php esc_html_e( 'Modo debug', 'convoca-assistant' ); ?></th>
-					<td><input type="checkbox" name="convoca_assistant_settings[debug_mode]" value="1" <?php checked( $settings['debug_mode'] ); ?> /></td>
+					<th scope="row" id="convoca-th-debug-mode"><?php esc_html_e( 'Modo de depuración', 'convoca-assistant' ); ?></th>
+					<td>
+						<input type="checkbox" id="convoca-field-debug-mode" name="convoca_assistant_settings[debug_mode]" value="1" aria-labelledby="convoca-th-debug-mode" <?php checked( $settings['debug_mode'] ); ?> />
+						<p class="description"><?php esc_html_e( 'Escribe las trazas del asistente en el registro de PHP aunque WP_DEBUG esté apagado.', 'convoca-assistant' ); ?></p>
+					</td>
 				</tr>
 			</table>
 			<?php submit_button( __( 'Guardar', 'convoca-assistant' ), 'secondary', 'submit', false ); ?>
 		</form>
 
 		<h3><?php esc_html_e( 'Probar búsqueda', 'convoca-assistant' ); ?></h3>
-		<input type="text" id="convoca-debug-query" class="regular-text" placeholder="<?php esc_attr_e( 'Escribe una consulta de prueba…', 'convoca-assistant' ); ?>" />
+		<input type="text" id="convoca-debug-query" class="regular-text" aria-label="<?php esc_attr_e( 'Consulta de prueba', 'convoca-assistant' ); ?>" placeholder="<?php esc_attr_e( 'Escribe una consulta de prueba…', 'convoca-assistant' ); ?>" />
 		<button class="button" id="convoca-debug-search"><?php esc_html_e( 'Buscar', 'convoca-assistant' ); ?></button>
 		<pre id="convoca-debug-result" style="background:#f0f0f1; padding:10px; margin-top:10px; max-height:400px; overflow:auto; display:none;"></pre>
 	</div>

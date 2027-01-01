@@ -92,8 +92,9 @@ class Logger {
 
 		// «Modo de depuración» (Herramientas → Depuración): escribe las trazas del plugin en el
 		// registro de PHP aunque WP_DEBUG esté apagado (assistant#91). Antes la casilla se
-		// guardaba y no la leía nadie.
-		if ( ! $depurar && class_exists( __NAMESPACE__ . '\\Settings' ) ) {
+		// guardaba y no la leía nadie. `function_exists` porque el Logger debe poder usarse sin
+		// WordPress cargado (prueba de proceso sin Core) y sin la opción no hay ajuste que leer.
+		if ( ! $depurar && function_exists( 'get_option' ) && class_exists( __NAMESPACE__ . '\\Settings' ) ) {
 			$depurar = ! empty( Settings::get( 'debug_mode' ) );
 		}
 

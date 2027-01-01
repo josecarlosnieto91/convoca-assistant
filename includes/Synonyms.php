@@ -241,19 +241,30 @@ class Synonyms {
 		$term = sanitize_text_field( wp_unslash( $_POST['term'] ?? '' ) );
 		$syns = sanitize_textarea_field( wp_unslash( $_POST['synonyms'] ?? '' ) );
 
-		if ( empty( $term ) ) {
-			wp_safe_redirect( add_query_arg( 'page', 'convoca-assistant-synonyms', admin_url( 'admin.php' ) ) );
+		if ( '' === $term ) {
+			// Antes redirigía sin decir nada: el formulario no se había guardado y parecía que sí.
+			wp_safe_redirect(
+				add_query_arg(
+					array(
+						'page'  => 'convoca-assistant-synonyms',
+						'error' => 'empty_term',
+					),
+					admin_url( 'admin.php' )
+				)
+			);
 			exit;
 		}
 
-		$list = array_filter( array_map( 'trim', explode( "\n", $syns ) ) );
+		$existente = array_key_exists( $term, self::get_all() );
+		$list      = array_filter( array_map( 'trim', explode( "\n", $syns ) ) );
 		self::set( $term, $list );
 
 		wp_safe_redirect(
 			add_query_arg(
 				array(
-					'page'  => 'convoca-assistant-synonyms',
-					'saved' => '1',
+					'page'                           => 'convoca-assistant-synonyms',
+					// Un término repetido sobrescribía en silencio; ahora se dice «actualizado».
+					$existente ? 'updated' : 'saved' => '1',
 				),
 				admin_url( 'admin.php' )
 			)
