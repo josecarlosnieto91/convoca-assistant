@@ -127,6 +127,12 @@ class Indexer {
 		add_action( 'update_option_home', array( __CLASS__, 'mark_dirty' ) );
 		add_action( 'update_option_siteurl', array( __CLASS__, 'mark_dirty' ) );
 
+		// Guardar los ajustes cambia las fuentes activas, los pesos por tipo, la longitud del
+		// contenido y el umbral: el índice publicado tiene que reconstruirse (assistant#89). Las
+		// tres pantallas (Ajustes, Conocimiento y Herramientas) comparten el mismo option, así que
+		// un solo gancho las cubre todas; sinónimos y palabras vacías se enganchan en Synonyms.
+		add_action( 'update_option_convoca_assistant_settings', array( __CLASS__, 'mark_dirty' ) );
+
 		// Taxonomy changes.
 		add_action( 'set_object_terms', array( __CLASS__, 'mark_dirty' ), 10, 1 );
 

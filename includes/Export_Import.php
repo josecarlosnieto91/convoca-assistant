@@ -523,6 +523,9 @@ class Export_Import {
 		if ( ! empty( $data['settings'] ) && is_array( $data['settings'] ) ) {
 			$sanitized = Settings::sanitize( $data['settings'] );
 			update_option( 'convoca_assistant_settings', $sanitized );
+			// Importar ajustes cambia lo mismo que guardarlos desde el panel: el índice viejo se
+			// queda con las fuentes y pesos anteriores hasta que alguien lo ensucie (assistant#89).
+			Indexer::mark_dirty();
 		}
 	}
 }
