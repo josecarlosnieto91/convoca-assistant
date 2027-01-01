@@ -32,6 +32,11 @@ $convoca_assistant_options = array(
 	'convoca_assistant_maintenance',
 	'convoca_assistant_index_schema',
 	'convoca_assistant_index_generated',
+	// El cerrojo del reconstruidor y la bandera de conservar datos (assistant#93): el cerrojo
+	// persiste si una reconstrucción muere a medias y la bandera es una huérfana en cuanto se
+	// desinstala sin ella.
+	'convoca_assistant_index_rebuild_lock',
+	'convoca_uninstall_keep_data',
 );
 
 foreach ( $convoca_assistant_options as $convoca_assistant_option ) {
@@ -46,6 +51,38 @@ delete_transient( 'convoca_assistant_index_debounce' );
 delete_transient( 'convoca_assistant_index_last_rebuild' );
 delete_transient( 'convoca_assistant_index_dirty_reason' );
 delete_transient( 'convoca_assistant_unanswered_week' );
+// El aviso de fallo de activación (assistant#93): dura una hora y podía reaparecer en una
+// instalación nueva del mismo sitio.
+delete_transient( 'convoca_assistant_aviso_activacion' );
+
+// Límites por IP (assistant#93): el nombre lleva un hash del cliente, así que no hay una clave
+// fija que borrar. Se buscan los dos prefijos —el del índice (`idx_`) y el del respaldo sin Core
+// (`ratelimit_`)— y se borra cada transient por su API, junto con su `_timeout`.
+global $wpdb;
+$convoca_assistant_patrones = array(
+	'_transient_convoca_assistant_idx_%',
+	'_transient_timeout_convoca_assistant_idx_%',
+	'_transient_convoca_ratelimit_%',
+	'_transient_timeout_convoca_ratelimit_%',
+);
+
+foreach ( $convoca_assistant_patrones as $convoca_assistant_patron ) {
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	$convoca_assistant_sql = $wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s", $convoca_assistant_patron );
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
+	$convoca_assistant_claves = $wpdb->get_col( $convoca_assistant_sql );
+
+	foreach ( (array) $convoca_assistant_claves as $convoca_assistant_clave ) {
+		$convoca_assistant_clave   = (string) $convoca_assistant_clave;
+		$convoca_assistant_prefijo = str_starts_with( $convoca_assistant_clave, '_transient_timeout_' ) ? '_transient_timeout_' : '_transient_';
+
+		if ( ! str_starts_with( $convoca_assistant_clave, $convoca_assistant_prefijo ) ) {
+			continue;
+		}
+
+		delete_transient( substr( $convoca_assistant_clave, strlen( $convoca_assistant_prefijo ) ) );
+	}
+}
 
 /* ── Scheduled hooks ──────────────────────────────── */
 wp_clear_scheduled_hook( 'convoca_assistant_regenerate' );
@@ -69,6 +106,9 @@ $convoca_assistant_metas = array(
 	'_convoca_assistant_keywords',
 	'_convoca_assistant_weight',
 	'_convoca_assistant_exclude',
+	// La marca de las piezas del paquete de arranque (assistant#93): persiste siempre que se haya
+	// instalado el paquete y el siguiente que instalara el plugin heredaba unas FAQs «de arranque».
+	'_convoca_assistant_arranque',
 );
 
 foreach ( $convoca_assistant_metas as $convoca_assistant_meta ) {

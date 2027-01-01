@@ -209,36 +209,67 @@ class Export_Import {
 
 		switch ( $data['_meta']['type'] ) {
 			case 'knowledge':
-				self::import_knowledge( $data );
+				$resultado = self::import_knowledge( $data );
 				break;
 			case 'settings':
-				self::import_settings( $data );
+				$resultado = self::import_settings( $data );
 				break;
 			default:
 				self::import_error( __( 'Tipo de importación no reconocido.', 'convoca-assistant' ) );
 		}
 
-		// Redirect back with success.
-		wp_safe_redirect(
-			add_query_arg(
-				array(
-					'page'     => 'convoca-assistant-tools',
-					'imported' => '1',
-				),
-				admin_url( 'admin.php' )
-			)
-		);
+		// Redirect back with success and what was imported (assistant#109): antes volvía
+		// solo con `imported=1` y no decía cuántas FAQs o artículos se habían creado.
+		wp_safe_redirect( self::url_de_exito( $resultado ) );
 		exit;
 	}
 
 	/**
-	 * Show an import error and die.
+	 * URL de vuelta a Herramientas con el resultado de la importación (assistant#109).
+	 *
+	 * @param array<string, int|string> $resultado Recuentos de lo importado.
+	 * @return string
+	 */
+	private static function url_de_exito( array $resultado ): string {
+		return add_query_arg(
+			array_merge(
+				array(
+					'page'     => 'convoca-assistant-tools',
+					'imported' => '1',
+				),
+				$resultado
+			),
+			admin_url( 'admin.php' )
+		);
+	}
+
+	/**
+	 * Show an import error and return to Herramientas with the message (assistant#109).
+	 *
+	 * Antes hacía `wp_die()` y dejaba una página de error desnuda, sin barra ni enlace de vuelta.
 	 *
 	 * @param string $message Error message.
 	 * @return never
 	 */
 	private static function import_error( string $message ): void {
-		wp_die( esc_html( $message ) );
+		wp_safe_redirect( self::url_de_error( $message ) );
+		exit;
+	}
+
+	/**
+	 * URL de vuelta a Herramientas con el error de importación, para el aviso de la pantalla.
+	 *
+	 * @param string $mensaje Mensaje (se codifica solo en la query).
+	 * @return string
+	 */
+	public static function url_de_error( string $mensaje ): string {
+		return add_query_arg(
+			array(
+				'page'         => 'convoca-assistant-tools',
+				'import_error' => $mensaje,
+			),
+			admin_url( 'admin.php' )
+		);
 	}
 
 	/**
@@ -413,9 +444,9 @@ class Export_Import {
 	 * Import knowledge from JSON data.
 	 *
 	 * @param array<string, mixed> $data Structured import data.
-	 * @return void
+	 * @return array{tipo: string, faqs: int, articulos: int, sinonimos: int, palabras_vacias: int}
 	 */
-	private static function import_knowledge( array $data ): void {
+	private static function import_knowledge( array $data ): array {
 		// Un fichero de cinco megas puede describir cientos de miles de FAQ y el bucle las crea
 		// todas: sin tope, una importación se lleva por delante el tiempo de ejecución y la tabla
 		// de posts (assistant#43).
@@ -435,16 +466,22 @@ class Export_Import {
 
 		// Import synonyms: por la misma limpieza que el formulario. Lo que llega en un fichero acaba
 		// en el índice público y en el JS del widget, así que no se escribe tal cual (assistant#36).
+		$sinonimos = 0;
 		if ( ! empty( $data['synonyms'] ) && is_array( $data['synonyms'] ) ) {
-			update_option( 'convoca_assistant_synonyms', Synonyms::normalizar( $data['synonyms'] ) );
+			$mapa      = Synonyms::normalizar( $data['synonyms'] );
+			$sinonimos = count( $mapa );
+			update_option( 'convoca_assistant_synonyms', $mapa );
 		}
 
 		// Import stop words.
+		$palabras_vacias = 0;
 		if ( ! empty( $data['stop_words'] ) && is_array( $data['stop_words'] ) ) {
 			Synonyms::set_stop_words( $data['stop_words'] );
+			$palabras_vacias = count( Synonyms::get_stop_words() );
 		}
 
 		// Import FAQs.
+		$faqs_creadas = 0;
 		if ( ! empty( $data['faqs'] ) && is_array( $data['faqs'] ) ) {
 			foreach ( $data['faqs'] as $faq ) {
 				$titulo = self::texto_de_importacion( $faq['title'] ?? '' );
@@ -464,6 +501,7 @@ class Export_Import {
 				);
 
 				if ( $post_id && ! is_wp_error( $post_id ) ) {
+					++$faqs_creadas;
 					if ( ! empty( $faq['keywords'] ) ) {
 						update_post_meta( $post_id, '_convoca_assistant_keywords', $faq['keywords'] );
 					}
@@ -478,6 +516,7 @@ class Export_Import {
 		}
 
 		// Import KB articles.
+		$kb_creados = 0;
 		if ( ! empty( $data['kb'] ) && is_array( $data['kb'] ) ) {
 			foreach ( $data['kb'] as $article ) {
 				$titulo = self::texto_de_importacion( $article['title'] ?? '' );
@@ -497,6 +536,7 @@ class Export_Import {
 				);
 
 				if ( $post_id && ! is_wp_error( $post_id ) ) {
+					++$kb_creados;
 					if ( ! empty( $article['keywords'] ) ) {
 						update_post_meta( $post_id, '_convoca_assistant_keywords', $article['keywords'] );
 					}
@@ -511,18 +551,37 @@ class Export_Import {
 		}
 
 		Indexer::mark_dirty();
+
+		return array(
+			'tipo'            => 'knowledge',
+			'faqs'            => $faqs_creadas,
+			'articulos'       => $kb_creados,
+			'sinonimos'       => $sinonimos,
+			'palabras_vacias' => $palabras_vacias,
+		);
 	}
 
 	/**
 	 * Import settings from JSON data.
 	 *
 	 * @param array<string, mixed> $data Structured import data.
-	 * @return void
+	 * @return array{tipo: string, ajustes: int}
 	 */
-	private static function import_settings( array $data ): void {
+	private static function import_settings( array $data ): array {
+		$aplicados = 0;
+
 		if ( ! empty( $data['settings'] ) && is_array( $data['settings'] ) ) {
 			$sanitized = Settings::sanitize( $data['settings'] );
 			update_option( 'convoca_assistant_settings', $sanitized );
+			$aplicados = count( $sanitized );
+			// Importar ajustes cambia lo mismo que guardarlos desde el panel: el índice viejo se
+			// queda con las fuentes y pesos anteriores hasta que alguien lo ensucie (assistant#89).
+			Indexer::mark_dirty();
 		}
+
+		return array(
+			'tipo'    => 'settings',
+			'ajustes' => $aplicados,
+		);
 	}
 }

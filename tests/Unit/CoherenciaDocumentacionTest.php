@@ -91,6 +91,24 @@ class CoherenciaDocumentacionTest extends TestCase
         $this->assertFileExists($this->raiz() . '/includes/providers/WooCommerce_Provider.php');
     }
 
+    public function test_el_plugin_check_usa_la_version_declarada_y_no_da_core_por_requisito(): void
+    {
+        $cabecera = $this->leer('convoca-assistant.php');
+        $ci = $this->leer('.github/workflows/ci.yml');
+
+        $this->assertSame(1, preg_match('/^\s*\*\s*Tested up to:\s*(\S+)/m', $cabecera, $m));
+        $this->assertStringContainsString(
+            "WP_VERSION: '" . $m[1] . "'",
+            $ci,
+            'el Plugin Check se ejecuta contra la versión que el plugin declara en Tested up to (assistant#96)'
+        );
+        $this->assertStringNotContainsString(
+            'Requires Plugins: convoca-core',
+            $ci,
+            'el comentario del CI no puede seguir dando Core por requisito obligatorio: no lo es (H-004)'
+        );
+    }
+
     public function test_el_changelog_llega_a_la_version_actual(): void
     {
         $readme = $this->leer('readme.txt');

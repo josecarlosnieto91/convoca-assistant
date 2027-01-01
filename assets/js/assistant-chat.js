@@ -277,11 +277,16 @@
 
 		/**
 		 * Load graph.json for related content.
+		 *
+		 * Se pide con la misma versión que el índice (`?v=<hash>`): si no, el navegador o la CDN
+		 * podían servir el grafo de una reconstrucción anterior (assistant#92).
 		 */
 		async loadGraph() {
 			try {
-				const baseUrl = this.config.indexUrl.substring(0, this.config.indexUrl.lastIndexOf('/'));
-				const graphUrl = baseUrl + '/graph.json';
+				const indexUrl = this.config.indexUrl || '';
+				const baseUrl = indexUrl.substring(0, indexUrl.lastIndexOf('/'));
+				const version = (indexUrl.match(/\?[^#]*/) || [''])[0];
+				const graphUrl = this.config.graphUrl || (baseUrl + '/graph.json' + version);
 				const res = await fetch(graphUrl);
 				if (res.ok) {
 					this.graph = await res.json();

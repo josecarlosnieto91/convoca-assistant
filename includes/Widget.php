@@ -174,6 +174,7 @@ class Widget {
 				'ajaxUrl'     => admin_url( 'admin-ajax.php' ),
 				'restUrl'     => rest_url( 'convoca/v1/assistant/' ),
 				'indexUrl'    => Indexer::get_index_url(),
+				'graphUrl'    => Indexer::get_graph_url(),
 				'indexExists' => Indexer::index_exists(),
 				'nonce'       => wp_create_nonce( 'wp_rest' ),
 				'settings'    => array(
@@ -185,6 +186,9 @@ class Widget {
 					'autoOpen'        => $settings['widget_auto_open'] ?? 'never',
 					'autoOpenScroll'  => (int) ( $settings['widget_auto_open_scroll'] ?? 50 ),
 					'searchMode'      => (string) ( $settings['search_mode'] ?? 'client' ),
+					// Respaldo en servidor (assistant#91): si el modo es cliente y no encuentra
+					// nada, el widget pregunta al endpoint /search.
+					'searchFallback'  => ! empty( $settings['search_fallback'] ),
 					'threshold'       => (float) ( $settings['search_fuse_threshold'] ?? 0.4 ),
 					'distance'        => (int) ( $settings['search_fuse_distance'] ?? 100 ),
 					'maxResults'      => (int) ( $settings['search_max_results'] ?? 10 ),
@@ -221,18 +225,23 @@ class Widget {
 					),
 				),
 				'i18n'        => array(
-					'placeholder' => __( 'Escribe tu pregunta aquí...', 'convoca-assistant' ),
-					'send'        => __( 'Enviar', 'convoca-assistant' ),
-					'typing'      => __( 'Escribiendo...', 'convoca-assistant' ),
-					'loading'     => __( 'Preparando asistente...', 'convoca-assistant' ),
-					'noResults'   => __( 'No encontré una respuesta. Reformula la pregunta o contacta con nosotros.', 'convoca-assistant' ),
-					'talkLabel'   => __( '¿Hablamos?', 'convoca-assistant' ),
-					'viewSource'  => __( 'Ver fuente', 'convoca-assistant' ),
-					'copy'        => __( 'Copiar', 'convoca-assistant' ),
-					'copied'      => __( '¡Copiado!', 'convoca-assistant' ),
-					'helpful'     => __( '¿Te ha servido?', 'convoca-assistant' ),
-					'thanks'      => __( '¡Gracias por tu feedback!', 'convoca-assistant' ),
-					'maintenance' => ! empty( $settings['maintenance_mode'] ) ? ( $settings['maintenance_message'] ?? '' ) : '',
+					'placeholder'      => __( 'Escribe tu pregunta aquí...', 'convoca-assistant' ),
+					'send'             => __( 'Enviar', 'convoca-assistant' ),
+					'typing'           => __( 'Escribiendo...', 'convoca-assistant' ),
+					'loading'          => __( 'Preparando asistente...', 'convoca-assistant' ),
+					'noResults'        => __( 'No encontré una respuesta. Reformula la pregunta o contacta con nosotros.', 'convoca-assistant' ),
+					'talkLabel'        => __( '¿Hablamos?', 'convoca-assistant' ),
+					'viewSource'       => __( 'Ver fuente', 'convoca-assistant' ),
+					'copy'             => __( 'Copiar', 'convoca-assistant' ),
+					'copied'           => __( '¡Copiado!', 'convoca-assistant' ),
+					'helpful'          => __( '¿Te ha servido?', 'convoca-assistant' ),
+					'thanks'           => __( '¡Gracias por tu feedback!', 'convoca-assistant' ),
+					'maintenance'      => ! empty( $settings['maintenance_mode'] ) ? ( $settings['maintenance_message'] ?? '' ) : '',
+					'resultsLabel'     => __( 'Resultados', 'convoca-assistant' ),
+					// Etiqueta y respuesta de cortesía de las sugerencias del chat (assistant#104, #118).
+					'suggestionsLabel' => __( 'Sugerencias:', 'convoca-assistant' ),
+					/* translators: %s: nombre del asistente configurado en los ajustes. */
+					'welcomeReply'     => __( '¡Hola! Soy %s. ¿En qué puedo ayudarte? 😊', 'convoca-assistant' ),
 				),
 				'lazyAssets'  => $lazy_assets,
 			)
@@ -303,7 +312,6 @@ class Widget {
 			);
 		}
 
-		return '<div class="convoca-assistant-inline" role="dialog" aria-label="' .
-			esc_attr__( 'Asistente Virtual', 'convoca-assistant' ) . '"></div>';
+		return '<div class="convoca-assistant-inline"></div>';
 	}
 }

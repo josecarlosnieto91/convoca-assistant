@@ -1,4 +1,4 @@
-# Copyright (C) 2026 Jose Carlos Nieto Ramos
+# Copyright (C) 2027 Jose Carlos Nieto Ramos
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-10T23:29:08+00:00\n"
+"POT-Creation-Date: 2027-01-01T14:47:27+00:00\n"
 "Project-Id-Version: Convoca Assistant 0.2.44\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/convoca-assistant\n"
 "X-Domain: convoca-assistant\n"
@@ -16,9 +16,10 @@ msgstr ""
 
 #. Plugin Name of the plugin
 #: convoca-assistant.php:3
-#: includes/Admin.php:36
 #: includes/Admin.php:37
-#: includes/Admin.php:217
+#: includes/Admin.php:38
+#: includes/Admin.php:226
+#: includes/Admin.php:275
 #: includes/Knowledge_Base.php:422
 msgid "Convoca Assistant"
 msgstr ""
@@ -26,7 +27,7 @@ msgstr ""
 #. Plugin URI of the plugin
 #. Author URI of the plugin
 #: convoca-assistant.php:4
-#: convoca-assistant.php:12
+#: convoca-assistant.php:11
 msgid "https://getconvoca.app"
 msgstr ""
 
@@ -36,12 +37,14 @@ msgid "Asistente conversacional local sin IA para WordPress. Busqueda difusa con
 msgstr ""
 
 #. Author of the plugin
-#: convoca-assistant.php:11
+#: convoca-assistant.php:10
 msgid "Jose Carlos Nieto Ramos"
 msgstr ""
 
 #: assets/templates/admin-analytics.php:7
-msgid "Analytics"
+#: includes/Admin.php:79
+#: includes/Admin.php:80
+msgid "Estadísticas"
 msgstr ""
 
 #: assets/templates/admin-analytics.php:8
@@ -49,8 +52,8 @@ msgid "Estadísticas de uso del asistente virtual."
 msgstr ""
 
 #: assets/templates/admin-analytics.php:11
-#: includes/Admin.php:48
 #: includes/Admin.php:49
+#: includes/Admin.php:50
 msgid "Resumen"
 msgstr ""
 
@@ -60,42 +63,46 @@ msgid "Cargando datos…"
 msgstr ""
 
 #: assets/templates/admin-analytics.php:18
-msgid "Últimas consultas"
+msgid "Últimas consultas (20 más recientes, sin límite de fecha)"
 msgstr ""
 
-#: assets/templates/admin-analytics.php:22
-#: assets/templates/admin-unanswered.php:14
-msgid "Consulta"
+#: assets/templates/admin-analytics.php:20
+msgid "Últimas consultas registradas"
 msgstr ""
 
 #: assets/templates/admin-analytics.php:23
-msgid "Score"
+#: assets/templates/admin-unanswered.php:15
+msgid "Consulta"
 msgstr ""
 
 #: assets/templates/admin-analytics.php:24
-msgid "Fuente"
+msgid "Puntuación"
 msgstr ""
 
 #: assets/templates/admin-analytics.php:25
-msgid "Click"
+msgid "Fuente"
 msgstr ""
 
 #: assets/templates/admin-analytics.php:26
-msgid "Tiempo"
+msgid "Clic"
 msgstr ""
 
 #: assets/templates/admin-analytics.php:27
+msgid "Tiempo"
+msgstr ""
+
+#: assets/templates/admin-analytics.php:28
 msgid "Fecha"
 msgstr ""
 
-#: assets/templates/admin-analytics.php:31
+#: assets/templates/admin-analytics.php:32
 #: assets/templates/admin-dashboard.php:41
-#: assets/templates/admin-unanswered.php:21
+#: assets/templates/admin-unanswered.php:22
 msgid "Cargando…"
 msgstr ""
 
 #: assets/templates/admin-dashboard.php:7
-msgid "Convoca Assistant — Dashboard"
+msgid "Convoca Assistant — Resumen"
 msgstr ""
 
 #: assets/templates/admin-dashboard.php:12
@@ -119,7 +126,7 @@ msgid "Consultas por día"
 msgstr ""
 
 #: assets/templates/admin-dashboard.php:39
-msgid "Top consultas"
+msgid "Consultas más frecuentes"
 msgstr ""
 
 #: assets/templates/admin-dashboard.php:48
@@ -163,8 +170,9 @@ msgid "Regenerar índice ahora"
 msgstr ""
 
 #: assets/templates/admin-knowledge.php:7
-#: includes/Admin.php:58
+#: assets/templates/admin-settings.php:104
 #: includes/Admin.php:59
+#: includes/Admin.php:60
 msgid "Conocimiento"
 msgstr ""
 
@@ -173,344 +181,356 @@ msgid "Gestiona las fuentes de conocimiento del asistente. Puedes activar o desa
 msgstr ""
 
 #: assets/templates/admin-knowledge.php:11
+#: assets/templates/admin-settings.php:10
 msgid "Ajustes guardados."
 msgstr ""
 
-#: assets/templates/admin-knowledge.php:15
+#. translators: 1: número de preguntas de arranque creadas, 2: número de sinónimos creados.
+#: assets/templates/admin-knowledge.php:19
+#, php-format
+msgid "Paquete de arranque instalado: %1$d preguntas y %2$d sinónimos."
+msgstr ""
+
+#: assets/templates/admin-knowledge.php:28
 msgid "Contenido indexable"
 msgstr ""
 
-#: assets/templates/admin-knowledge.php:16
+#: assets/templates/admin-knowledge.php:29
 msgid "Accede directamente a los listados para gestionar el contenido:"
 msgstr ""
 
-#: assets/templates/admin-knowledge.php:18
+#: assets/templates/admin-knowledge.php:31
 msgid "Gestionar FAQs"
 msgstr ""
 
-#: assets/templates/admin-knowledge.php:19
+#: assets/templates/admin-knowledge.php:32
 msgid "Gestionar Base de Conocimiento"
 msgstr ""
 
-#: assets/templates/admin-knowledge.php:20
-#: includes/providers/Posts_Provider.php:51
+#: assets/templates/admin-knowledge.php:33
+#: includes/providers/Posts_Provider.php:52
 msgid "Entradas"
 msgstr ""
 
-#: assets/templates/admin-knowledge.php:21
-#: assets/templates/admin-settings.php:157
-#: assets/templates/admin-settings.php:166
+#: assets/templates/admin-knowledge.php:34
+#: assets/templates/admin-settings.php:214
 #: includes/providers/Pages_Provider.php:30
 msgid "Páginas"
 msgstr ""
 
-#: assets/templates/admin-knowledge.php:31
-#: assets/templates/admin-settings.php:153
+#: assets/templates/admin-knowledge.php:45
 msgid "Fuentes activas"
 msgstr ""
 
-#: assets/templates/admin-knowledge.php:32
+#: assets/templates/admin-knowledge.php:46
 msgid "Marca las fuentes de conocimiento que quieres incluir en el asistente."
 msgstr ""
 
-#: assets/templates/admin-knowledge.php:39
+#: assets/templates/admin-knowledge.php:54
 msgid "no disponible"
 msgstr ""
 
-#: assets/templates/admin-knowledge.php:56
+#: assets/templates/admin-knowledge.php:73
 msgid "Peso por tipo de contenido"
 msgstr ""
 
-#: assets/templates/admin-knowledge.php:57
+#: assets/templates/admin-knowledge.php:74
 msgid "A mayor peso, más relevante será ese tipo de contenido en las búsquedas."
 msgstr ""
 
-#: assets/templates/admin-knowledge.php:68
+#: assets/templates/admin-knowledge.php:88
 msgid "defecto:"
 msgstr ""
 
-#: assets/templates/admin-knowledge.php:75
+#: assets/templates/admin-knowledge.php:95
 msgid "Guardar cambios"
 msgstr ""
 
 #: assets/templates/admin-settings.php:7
-#: includes/Admin.php:98
 #: includes/Admin.php:99
+#: includes/Admin.php:100
 msgid "Ajustes"
 msgstr ""
 
-#: assets/templates/admin-settings.php:14
+#. translators: %s: lista de ajustes que se han acotado.
+#: assets/templates/admin-settings.php:23
+#, php-format
+msgid "Algunos valores estaban fuera de rango y se han ajustado: %s"
+msgstr ""
+
+#: assets/templates/admin-settings.php:37
 msgid "Widget"
 msgstr ""
 
-#: assets/templates/admin-settings.php:17
+#: assets/templates/admin-settings.php:40
 msgid "Habilitar widget flotante"
 msgstr ""
 
-#: assets/templates/admin-settings.php:21
+#: assets/templates/admin-settings.php:44
 msgid "Posición"
 msgstr ""
 
-#: assets/templates/admin-settings.php:24
+#: assets/templates/admin-settings.php:47
 msgid "Abajo derecha"
 msgstr ""
 
-#: assets/templates/admin-settings.php:25
+#: assets/templates/admin-settings.php:48
 msgid "Abajo izquierda"
 msgstr ""
 
-#: assets/templates/admin-settings.php:30
+#: assets/templates/admin-settings.php:53
 msgid "Color primario"
 msgstr ""
 
-#: assets/templates/admin-settings.php:34
+#: assets/templates/admin-settings.php:57
 msgid "Título"
 msgstr ""
 
-#: assets/templates/admin-settings.php:38
+#: assets/templates/admin-settings.php:61
 msgid "Mensaje de bienvenida"
 msgstr ""
 
-#: assets/templates/admin-settings.php:42
+#: assets/templates/admin-settings.php:65
 msgid "Auto-apertura"
 msgstr ""
 
-#: assets/templates/admin-settings.php:45
-#: includes/Indexer.php:625
+#: assets/templates/admin-settings.php:68
+#: includes/Indexer.php:658
 msgid "Nunca"
 msgstr ""
 
-#: assets/templates/admin-settings.php:46
+#: assets/templates/admin-settings.php:69
 msgid "Siempre"
 msgstr ""
 
-#: assets/templates/admin-settings.php:47
+#: assets/templates/admin-settings.php:70
 msgid "Al hacer scroll"
 msgstr ""
 
-#: assets/templates/admin-settings.php:55
+#: assets/templates/admin-settings.php:78
 msgid "Búsqueda"
 msgstr ""
 
-#: assets/templates/admin-settings.php:58
+#: assets/templates/admin-settings.php:81
 msgid "Modo de búsqueda"
 msgstr ""
 
-#: assets/templates/admin-settings.php:61
+#: assets/templates/admin-settings.php:84
 msgid "Cliente (Fuse.js)"
 msgstr ""
 
-#: assets/templates/admin-settings.php:62
+#: assets/templates/admin-settings.php:85
 msgid "Servidor"
 msgstr ""
 
-#: assets/templates/admin-settings.php:63
+#: assets/templates/admin-settings.php:86
 msgid "Ambos"
 msgstr ""
 
-#: assets/templates/admin-settings.php:68
-msgid "Fallback servidor"
+#: assets/templates/admin-settings.php:91
+msgid "Respaldo en servidor"
 msgstr ""
 
-#: assets/templates/admin-settings.php:72
+#: assets/templates/admin-settings.php:94
+msgid "Con el modo Cliente: si la búsqueda en el navegador no encuentra nada, pregunta al servidor."
+msgstr ""
+
+#: assets/templates/admin-settings.php:98
 msgid "Máx. resultados"
 msgstr ""
 
-#: assets/templates/admin-settings.php:76
-msgid "Umbral Fuse.js"
-msgstr ""
-
-#: assets/templates/admin-settings.php:80
-msgid "Motor del buscador"
-msgstr ""
-
-#: assets/templates/admin-settings.php:83
-msgid "Compuesto (por defecto)"
-msgstr ""
-
-#: assets/templates/admin-settings.php:84
-msgid "Fusión BM25 + RRF"
-msgstr ""
-
-#: assets/templates/admin-settings.php:86
-msgid "El compuesto es el comportamiento de siempre. La fusión está en pruebas: mide mejor, pero no se activa sola. Con la fusión, el umbral de similitud no se aplica."
-msgstr ""
-
-#: assets/templates/admin-settings.php:90
-msgid "BM25 y RRF"
-msgstr ""
-
-#: assets/templates/admin-settings.php:95
-msgid "Solo se usan con el motor de fusión."
-msgstr ""
-
-#: assets/templates/admin-settings.php:99
-msgid "Reordenar resultados (reranking)"
-msgstr ""
-
 #: assets/templates/admin-settings.php:103
-msgid "Reordenar las primeras entradas con el heurístico propio"
+msgid "Las fuentes activas y sus pesos por tipo de contenido se configuran en"
 msgstr ""
 
 #: assets/templates/admin-settings.php:109
-msgid "Apagado por defecto. Se midió: sube el nDCG@5 y no empeora ninguna consulta, pero está pendiente de tu revisión del set antes de plantearlo como opción de producción."
+msgid "Privacidad"
 msgstr ""
 
-#: assets/templates/admin-settings.php:113
-msgid "Distancia Fuse.js"
+#: assets/templates/admin-settings.php:112
+msgid "Registrar interacciones"
 msgstr ""
 
-#: assets/templates/admin-settings.php:117
-msgid "Umbral respuesta directa"
+#: assets/templates/admin-settings.php:116
+msgid "Anonimizar IP/UA"
 msgstr ""
 
-#: assets/templates/admin-settings.php:120
-msgid "Score mínimo para responder directamente con una fuente prioritaria en vez de listar fuentes (0.55 por defecto)."
+#: assets/templates/admin-settings.php:119
+msgid "Siempre activado: la IP y el User-Agent se guardan solo como hash con sal del sitio."
 msgstr ""
 
-#: assets/templates/admin-settings.php:124
-msgid "Pesos del ranking"
-msgstr ""
-
-#: assets/templates/admin-settings.php:126
-msgid "Fuzzy"
-msgstr ""
-
-#: assets/templates/admin-settings.php:127
-msgid "Grafo"
-msgstr ""
-
-#: assets/templates/admin-settings.php:128
-msgid "Exacto"
-msgstr ""
-
-#: assets/templates/admin-settings.php:129
-msgid "Título exacto"
+#: assets/templates/admin-settings.php:123
+msgid "Retención (días)"
 msgstr ""
 
 #: assets/templates/admin-settings.php:130
-msgid "Coeficientes del ranking del buscador (0.45 / 0.10 / 0.15 / 0.15 por defecto)."
+#: assets/templates/admin-tools.php:68
+msgid "Mantenimiento"
 msgstr ""
 
-#: assets/templates/admin-settings.php:134
-msgid "Email de contacto (sin respuesta)"
+#: assets/templates/admin-settings.php:133
+msgid "Modo mantenimiento"
 msgstr ""
 
-#: assets/templates/admin-settings.php:138
-msgid "Teléfono / WhatsApp (sin respuesta)"
+#: assets/templates/admin-settings.php:137
+msgid "Mensaje"
 msgstr ""
 
-#: assets/templates/admin-settings.php:140
-msgid "Teléfono"
+#: assets/templates/admin-settings.php:144
+msgid "Avanzado"
 msgstr ""
 
-#: assets/templates/admin-settings.php:141
-msgid "WhatsApp (código país + número)"
+#: assets/templates/admin-settings.php:145
+msgid "Parámetros del motor del buscador, prioridad de respuesta y contacto cuando no hay respuesta. Con los valores por defecto funciona bien; cámbialos solo si sabes qué mides."
 msgstr ""
 
-#: assets/templates/admin-settings.php:142
-msgid "Cuando el asistente no encuentra respuesta, el widget mostrará «¿Hablamos?» con estos datos."
+#: assets/templates/admin-settings.php:148
+msgid "Motor del buscador"
 msgstr ""
 
-#: assets/templates/admin-settings.php:149
-msgid "Fuentes y prioridad de respuesta"
+#: assets/templates/admin-settings.php:151
+msgid "Compuesto (por defecto)"
 msgstr ""
 
-#: assets/templates/admin-settings.php:150
-msgid "Elige qué contenidos indexa el asistente y cuáles responden primero. Los tipos prioritarios (por defecto FAQ y Wiki) reciben un boost en el ranking; el resto solo responde cuando no hay un match claro."
+#: assets/templates/admin-settings.php:152
+msgid "Fusión BM25 + RRF"
 msgstr ""
 
-#: assets/templates/admin-settings.php:155
-#: assets/templates/admin-settings.php:164
+#: assets/templates/admin-settings.php:154
+msgid "Compuesto usa la puntuación de siempre; fusión combina BM25 y RRF. Con la fusión, el umbral de similitud no se aplica."
+msgstr ""
+
+#: assets/templates/admin-settings.php:158
+msgid "BM25 y RRF"
+msgstr ""
+
+#: assets/templates/admin-settings.php:163
+msgid "Solo se usan con el motor de fusión."
+msgstr ""
+
+#: assets/templates/admin-settings.php:167
+msgid "Reordenar resultados (reranking)"
+msgstr ""
+
+#: assets/templates/admin-settings.php:171
+msgid "Reordenar las primeras entradas con el heurístico propio"
+msgstr ""
+
+#: assets/templates/admin-settings.php:177
+msgid "Apagado por defecto: reordena las primeras entradas con el heurístico propio."
+msgstr ""
+
+#: assets/templates/admin-settings.php:181
+msgid "Umbral de Fuse"
+msgstr ""
+
+#: assets/templates/admin-settings.php:185
+msgid "Distancia de Fuse"
+msgstr ""
+
+#: assets/templates/admin-settings.php:189
+msgid "Umbral respuesta directa"
+msgstr ""
+
+#: assets/templates/admin-settings.php:192
+msgid "Score mínimo para responder directamente con una fuente prioritaria en vez de listar fuentes (0.40 por defecto)."
+msgstr ""
+
+#: assets/templates/admin-settings.php:196
+msgid "Pesos del ranking"
+msgstr ""
+
+#: assets/templates/admin-settings.php:198
+msgid "Fuzzy"
+msgstr ""
+
+#: assets/templates/admin-settings.php:199
+msgid "Grafo"
+msgstr ""
+
+#: assets/templates/admin-settings.php:200
+msgid "Exacto"
+msgstr ""
+
+#: assets/templates/admin-settings.php:201
+msgid "Título exacto"
+msgstr ""
+
+#: assets/templates/admin-settings.php:202
+msgid "Peso de cada componente en la puntuación del buscador."
+msgstr ""
+
+#: assets/templates/admin-settings.php:207
+msgid "Prioridad de respuesta"
+msgstr ""
+
+#: assets/templates/admin-settings.php:210
+msgid "Tipos prioritarios"
+msgstr ""
+
+#: assets/templates/admin-settings.php:212
 #: includes/Knowledge_Base.php:84
 #: includes/providers/FAQ_Provider.php:30
 msgid "FAQ"
 msgstr ""
 
-#: assets/templates/admin-settings.php:156
-#: assets/templates/admin-settings.php:165
+#: assets/templates/admin-settings.php:213
 msgid "Wiki / Base de conocimiento"
 msgstr ""
 
-#: assets/templates/admin-settings.php:158
-#: assets/templates/admin-settings.php:167
+#: assets/templates/admin-settings.php:215
 msgid "Entradas (blog)"
 msgstr ""
 
-#: assets/templates/admin-settings.php:162
-msgid "Tipos prioritarios"
-msgstr ""
-
-#: assets/templates/admin-settings.php:171
+#: assets/templates/admin-settings.php:219
 msgid "Boost de prioridad"
 msgstr ""
 
-#: assets/templates/admin-settings.php:174
-msgid "Multiplicador de score para los tipos prioritarios (1.35 por defecto)."
+#: assets/templates/admin-settings.php:222
+msgid "Multiplicador de la puntuación para los tipos prioritarios (1.35 por defecto)."
 msgstr ""
 
-#: assets/templates/admin-settings.php:178
-msgid "Peso FAQ"
-msgstr ""
-
-#: assets/templates/admin-settings.php:182
-msgid "Peso Wiki"
-msgstr ""
-
-#: assets/templates/admin-settings.php:186
-msgid "Peso páginas"
-msgstr ""
-
-#: assets/templates/admin-settings.php:190
-msgid "Peso entradas (blog)"
-msgstr ""
-
-#: assets/templates/admin-settings.php:194
+#: assets/templates/admin-settings.php:226
 msgid "Longitud máxima de respuesta"
 msgstr ""
 
-#: assets/templates/admin-settings.php:197
+#: assets/templates/admin-settings.php:229
 msgid "Caracteres mostrados por respuesta en el chat (600 por defecto)."
 msgstr ""
 
-#: assets/templates/admin-settings.php:204
-msgid "Privacidad"
+#: assets/templates/admin-settings.php:234
+msgid "Contacto cuando no hay respuesta"
 msgstr ""
 
-#: assets/templates/admin-settings.php:207
-msgid "Registrar interacciones"
+#: assets/templates/admin-settings.php:237
+msgid "Email de contacto (sin respuesta)"
 msgstr ""
 
-#: assets/templates/admin-settings.php:211
-msgid "Anonimizar IP/UA"
+#: assets/templates/admin-settings.php:241
+msgid "Teléfono / WhatsApp (sin respuesta)"
 msgstr ""
 
-#: assets/templates/admin-settings.php:215
-msgid "Retención (días)"
+#: assets/templates/admin-settings.php:243
+msgid "Teléfono"
 msgstr ""
 
-#: assets/templates/admin-settings.php:222
-#: assets/templates/admin-tools.php:45
-msgid "Mantenimiento"
+#: assets/templates/admin-settings.php:244
+msgid "WhatsApp (código país + número)"
 msgstr ""
 
-#: assets/templates/admin-settings.php:225
-msgid "Modo mantenimiento"
+#: assets/templates/admin-settings.php:245
+msgid "Cuando el asistente no encuentra respuesta, el widget mostrará «¿Hablamos?» con estos datos."
 msgstr ""
 
-#: assets/templates/admin-settings.php:229
-msgid "Mensaje"
-msgstr ""
-
-#: assets/templates/admin-settings.php:235
+#: assets/templates/admin-settings.php:251
 msgid "Guardar ajustes"
 msgstr ""
 
 #: assets/templates/admin-synonyms.php:7
-#: assets/templates/admin-synonyms.php:29
-#: assets/templates/admin-synonyms.php:53
-#: includes/Admin.php:68
+#: assets/templates/admin-synonyms.php:35
+#: assets/templates/admin-synonyms.php:60
 #: includes/Admin.php:69
+#: includes/Admin.php:70
 msgid "Sinónimos"
 msgstr ""
 
@@ -519,121 +539,159 @@ msgid "Sinónimos guardados correctamente."
 msgstr ""
 
 #: assets/templates/admin-synonyms.php:13
+msgid "Sinónimo actualizado."
+msgstr ""
+
+#: assets/templates/admin-synonyms.php:16
 msgid "Sinónimo eliminado."
 msgstr ""
 
 #: assets/templates/admin-synonyms.php:19
-#: assets/templates/admin-synonyms.php:36
-msgid "Añadir sinónimo"
+msgid "Escribe un término para el sinónimo."
 msgstr ""
 
 #: assets/templates/admin-synonyms.php:25
-#: assets/templates/admin-synonyms.php:52
+#: assets/templates/admin-synonyms.php:42
+msgid "Añadir sinónimo"
+msgstr ""
+
+#: assets/templates/admin-synonyms.php:31
+#: assets/templates/admin-synonyms.php:59
 msgid "Término"
 msgstr ""
 
-#: assets/templates/admin-synonyms.php:32
+#: assets/templates/admin-synonyms.php:38
 msgid "Un sinónimo por línea."
 msgstr ""
 
-#: assets/templates/admin-synonyms.php:43
+#: assets/templates/admin-synonyms.php:49
 msgid "Sinónimos existentes"
 msgstr ""
 
-#: assets/templates/admin-synonyms.php:47
+#: assets/templates/admin-synonyms.php:53
 msgid "No hay sinónimos definidos."
 msgstr ""
 
-#: assets/templates/admin-synonyms.php:54
-#: assets/templates/admin-unanswered.php:17
+#: assets/templates/admin-synonyms.php:56
+msgid "Sinónimos definidos"
+msgstr ""
+
+#: assets/templates/admin-synonyms.php:61
+#: assets/templates/admin-unanswered.php:18
 msgid "Acción"
 msgstr ""
 
-#: assets/templates/admin-synonyms.php:67
+#: assets/templates/admin-synonyms.php:74
 msgid "Eliminar"
 msgstr ""
 
-#: assets/templates/admin-synonyms.php:80
-msgid "Stop Words"
+#: assets/templates/admin-synonyms.php:87
+#: assets/templates/admin-synonyms.php:91
+msgid "Palabras vacías"
 msgstr ""
 
-#: assets/templates/admin-synonyms.php:87
+#: assets/templates/admin-synonyms.php:95
 msgid "Una palabra por línea. Estas palabras se ignorarán en las búsquedas."
 msgstr ""
 
-#: assets/templates/admin-synonyms.php:88
-msgid "Guardar stop words"
+#: assets/templates/admin-synonyms.php:96
+msgid "Guardar palabras vacías"
 msgstr ""
 
 #: assets/templates/admin-tools.php:7
-#: includes/Admin.php:108
 #: includes/Admin.php:109
+#: includes/Admin.php:110
 msgid "Herramientas"
 msgstr ""
 
-#: assets/templates/admin-tools.php:10
-msgid "Importación completada."
+#. translators: %d: número de ajustes importados.
+#: assets/templates/admin-tools.php:19
+#, php-format
+msgid "Importación completada: se han aplicado %d ajustes."
 msgstr ""
 
-#: assets/templates/admin-tools.php:16
+#. translators: 1: FAQs, 2: artículos de KB, 3: sinónimos, 4: palabras vacías.
 #: assets/templates/admin-tools.php:25
+#, php-format
+msgid "Importación completada: %1$d FAQs, %2$d artículos de base de conocimiento, %3$d sinónimos y %4$d palabras vacías."
+msgstr ""
+
+#: assets/templates/admin-tools.php:39
+#: assets/templates/admin-tools.php:48
 msgid "Exportar"
 msgstr ""
 
-#: assets/templates/admin-tools.php:17
+#: assets/templates/admin-tools.php:40
 msgid "Exporta tu base de conocimiento o configuración como archivo JSON."
 msgstr ""
 
-#: assets/templates/admin-tools.php:22
+#: assets/templates/admin-tools.php:44
+msgid "Qué exportar"
+msgstr ""
+
+#: assets/templates/admin-tools.php:45
 msgid "Conocimiento (FAQ + KB + sinónimos)"
 msgstr ""
 
-#: assets/templates/admin-tools.php:23
+#: assets/templates/admin-tools.php:46
 msgid "Configuración"
 msgstr ""
 
-#: assets/templates/admin-tools.php:32
-#: assets/templates/admin-tools.php:38
+#: assets/templates/admin-tools.php:55
+#: assets/templates/admin-tools.php:61
 msgid "Importar"
 msgstr ""
 
-#: assets/templates/admin-tools.php:33
+#: assets/templates/admin-tools.php:56
 msgid "Importa un archivo JSON de conocimiento o configuración."
 msgstr ""
 
-#: assets/templates/admin-tools.php:47
-msgid "Regenerar índice"
-msgstr ""
-
-#: assets/templates/admin-tools.php:50
-msgid "Limpiar logs antiguos"
-msgstr ""
-
-#: assets/templates/admin-tools.php:56
-msgid "Debug"
-msgstr ""
-
-#: assets/templates/admin-tools.php:62
-msgid "Modo debug"
-msgstr ""
-
-#: assets/templates/admin-tools.php:66
-msgid "Guardar"
-msgstr ""
-
-#: assets/templates/admin-tools.php:69
-msgid "Probar búsqueda"
+#: assets/templates/admin-tools.php:60
+msgid "Archivo JSON a importar"
 msgstr ""
 
 #: assets/templates/admin-tools.php:70
+msgid "Regenerar índice"
+msgstr ""
+
+#: assets/templates/admin-tools.php:73
+msgid "Limpiar logs antiguos"
+msgstr ""
+
+#: assets/templates/admin-tools.php:79
+msgid "Depuración"
+msgstr ""
+
+#: assets/templates/admin-tools.php:86
+msgid "Modo de depuración"
+msgstr ""
+
+#: assets/templates/admin-tools.php:89
+msgid "Escribe las trazas del asistente en el registro de PHP aunque WP_DEBUG esté apagado."
+msgstr ""
+
+#: assets/templates/admin-tools.php:93
+msgid "Guardar"
+msgstr ""
+
+#: assets/templates/admin-tools.php:96
+msgid "Probar búsqueda"
+msgstr ""
+
+#: assets/templates/admin-tools.php:97
+msgid "Consulta de prueba"
+msgstr ""
+
+#: assets/templates/admin-tools.php:97
 msgid "Escribe una consulta de prueba…"
 msgstr ""
 
-#: assets/templates/admin-tools.php:71
+#: assets/templates/admin-tools.php:98
 msgid "Buscar"
 msgstr ""
 
 #: assets/templates/admin-unanswered.php:7
+#: assets/templates/admin-unanswered.php:12
 msgid "Consultas sin respuesta"
 msgstr ""
 
@@ -641,11 +699,11 @@ msgstr ""
 msgid "Estas consultas de usuarios no encontraron contenido relevante. Añádelas a tu base de conocimiento para mejorar el asistente."
 msgstr ""
 
-#: assets/templates/admin-unanswered.php:15
+#: assets/templates/admin-unanswered.php:16
 msgid "Veces"
 msgstr ""
 
-#: assets/templates/admin-unanswered.php:16
+#: assets/templates/admin-unanswered.php:17
 msgid "Última vez"
 msgstr ""
 
@@ -658,12 +716,12 @@ msgid "Cerrar"
 msgstr ""
 
 #: assets/templates/widget-html.php:32
-#: includes/Widget.php:130
+#: includes/Widget.php:184
 msgid "¡Hola! ¿En qué puedo ayudarte?"
 msgstr ""
 
 #: assets/templates/widget-html.php:41
-#: includes/Widget.php:168
+#: includes/Widget.php:228
 msgid "Escribe tu pregunta aquí..."
 msgstr ""
 
@@ -672,57 +730,60 @@ msgid "Pregunta"
 msgstr ""
 
 #: assets/templates/widget-html.php:45
-#: includes/Widget.php:169
+#: includes/Widget.php:229
 msgid "Enviar"
 msgstr ""
 
-#: includes/Admin.php:78
-#: includes/Admin.php:79
-msgid "Estadísticas"
-msgstr ""
-
-#: includes/Admin.php:88
 #: includes/Admin.php:89
+#: includes/Admin.php:90
 msgid "Sin respuesta"
 msgstr ""
 
-#: includes/Admin.php:190
+#: includes/Admin.php:156
+msgid "Ahora mismo"
+msgstr ""
+
+#: includes/Admin.php:159
+msgid "se abre en una pestaña nueva"
+msgstr ""
+
+#: includes/Admin.php:197
 msgid "El índice de conocimiento no se pudo construir al activar, así que el buscador no devolverá nada."
 msgstr ""
 
 #. translators: %d: número de consultas sin respuesta esta semana.
-#: includes/Admin.php:223
+#: includes/Admin.php:230
 #, php-format
-msgid "hay %d consulta sin respuesta esta semana."
-msgid_plural "hay %d consultas sin respuesta esta semana."
+msgid "Hay %d consulta sin respuesta esta semana."
+msgid_plural "Hay %d consultas sin respuesta esta semana."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/Admin.php:233
+#: includes/Admin.php:240
 msgid "Verlas y responderlas"
 msgstr ""
 
-#: includes/Admin.php:235
-msgid "no hay consultas sin respuesta esta semana."
+#: includes/Admin.php:276
+msgid "el asistente todavía no tiene preguntas de arranque y el widget ya está activo."
 msgstr ""
 
-#: includes/Admin.php:239
-msgid "Todavía no tiene preguntas de arranque:"
+#: includes/Admin.php:278
+msgid "Desactiva el widget o instala el paquete de arranque"
 msgstr ""
 
-#: includes/Admin.php:243
+#: includes/Admin.php:282
 msgid "Instalar el paquete de arranque"
 msgstr ""
 
-#: includes/Admin.php:255
+#: includes/Admin.php:292
 msgid "No tienes permiso para hacer esto."
 msgstr ""
 
 #: includes/Export_Import.php:54
 #: includes/Export_Import.php:188
 #: includes/Synonyms.php:237
-#: includes/Synonyms.php:271
-#: includes/Synonyms.php:297
+#: includes/Synonyms.php:282
+#: includes/Synonyms.php:308
 msgid "No tienes permisos."
 msgstr ""
 
@@ -731,7 +792,7 @@ msgid "Tipo de exportación no válido."
 msgstr ""
 
 #: includes/Export_Import.php:103
-#: includes/Export_Import.php:255
+#: includes/Export_Import.php:286
 msgid "No se seleccionó ningún archivo."
 msgstr ""
 
@@ -766,90 +827,90 @@ msgstr ""
 msgid "Tipo de importación no reconocido."
 msgstr ""
 
-#: includes/Export_Import.php:252
+#: includes/Export_Import.php:283
 msgid "El archivo excede el tamaño máximo permitido por el servidor."
 msgstr ""
 
-#: includes/Export_Import.php:253
+#: includes/Export_Import.php:284
 msgid "El archivo excede el tamaño máximo del formulario."
 msgstr ""
 
-#: includes/Export_Import.php:254
+#: includes/Export_Import.php:285
 msgid "El archivo se subió parcialmente."
 msgstr ""
 
-#: includes/Export_Import.php:256
+#: includes/Export_Import.php:287
 msgid "Error del servidor: falta directorio temporal."
 msgstr ""
 
-#: includes/Export_Import.php:257
+#: includes/Export_Import.php:288
 msgid "Error del servidor: no se pudo escribir."
 msgstr ""
 
-#: includes/Export_Import.php:261
+#: includes/Export_Import.php:292
 msgid "No se ha podido subir el archivo. Comprueba que sea el fichero exportado por este plugin y vuelve a intentarlo."
 msgstr ""
 
 #. translators: 1: número de elementos, 2: lista, 3: tope permitido
-#: includes/Export_Import.php:427
+#: includes/Export_Import.php:458
 #, php-format
 msgid "El archivo trae %1$d elementos en «%2$s» y el máximo por importación es %3$d."
 msgstr ""
 
-#: includes/Indexer.php:147
+#: includes/Indexer.php:151
 msgid "Cada 5 minutos"
 msgstr ""
 
-#: includes/Indexer.php:164
+#: includes/Indexer.php:168
 msgid "Index is up to date."
 msgstr ""
 
 #. translators: 1: seconds left, 2: what marked the index dirty
-#: includes/Indexer.php:180
+#: includes/Indexer.php:184
 #, php-format
 msgid "Reconstrucción aplazada %1$d s (la última fue hace poco). Motivo del ensuciado: %2$s"
 msgstr ""
 
-#: includes/Indexer.php:198
+#: includes/Indexer.php:202
 msgid "Ya hay una reconstrucción en marcha o reciente."
 msgstr ""
 
-#: includes/Indexer.php:248
+#: includes/Indexer.php:249
 msgid "Ya hay una reconstrucción del índice en curso."
 msgstr ""
 
-#: includes/Indexer.php:307
+#: includes/Indexer.php:323
 msgid "JSON encoding failed."
 msgstr ""
 
-#: includes/Indexer.php:317
+#: includes/Indexer.php:333
 msgid "JSON encoding failed (final)."
 msgstr ""
 
-#: includes/Indexer.php:328
+#: includes/Indexer.php:344
 msgid "Could not create index directory."
 msgstr ""
 
-#: includes/Indexer.php:352
+#: includes/Indexer.php:368
 msgid "Could not lock index.json for writing."
 msgstr ""
 
-#: includes/Indexer.php:375
+#: includes/Indexer.php:391
 msgid "Could not write index.json."
 msgstr ""
 
 #. translators: %s: human-readable time diff
-#: includes/Indexer.php:623
+#: includes/Indexer.php:656
 #, php-format
 msgid "Hace %s"
 msgstr ""
 
 #: includes/Installer.php:36
-#: includes/Installer.php:312
+#: includes/Installer.php:353
 msgid "¡Hola! Soy el asistente virtual. ¿En qué puedo ayudarte?"
 msgstr ""
 
-#: includes/Installer.php:285
+#: includes/Installer.php:286
 msgid "motivo desconocido"
 msgstr ""
 
@@ -1040,7 +1101,7 @@ msgstr ""
 msgid "Páginas estáticas de WordPress"
 msgstr ""
 
-#: includes/providers/Posts_Provider.php:60
+#: includes/providers/Posts_Provider.php:61
 msgid "Entradas estándar de WordPress"
 msgstr ""
 
@@ -1081,56 +1142,69 @@ msgstr ""
 msgid "La consulta debe tener al menos 2 caracteres."
 msgstr ""
 
-#: includes/REST_Controller.php:623
+#: includes/REST_Controller.php:634
 msgid "La sesión ha caducado. Recarga la página e inténtalo otra vez."
 msgstr ""
 
-#: includes/REST_Controller.php:631
+#: includes/REST_Controller.php:642
 msgid "Falta la confirmación para borrar los registros."
 msgstr ""
 
-#: includes/REST_Controller.php:643
+#: includes/REST_Controller.php:654
 msgid "Logs eliminados."
 msgstr ""
 
-#: includes/Widget.php:129
-#: includes/Widget.php:222
-#: includes/Widget.php:246
+#: includes/Widget.php:183
+#: includes/Widget.php:292
 msgid "Asistente Virtual"
 msgstr ""
 
-#: includes/Widget.php:170
+#: includes/Widget.php:230
 msgid "Escribiendo..."
 msgstr ""
 
-#: includes/Widget.php:171
+#: includes/Widget.php:231
 msgid "Preparando asistente..."
 msgstr ""
 
-#: includes/Widget.php:172
+#: includes/Widget.php:232
 msgid "No encontré una respuesta. Reformula la pregunta o contacta con nosotros."
 msgstr ""
 
-#: includes/Widget.php:173
+#: includes/Widget.php:233
 msgid "¿Hablamos?"
 msgstr ""
 
-#: includes/Widget.php:174
+#: includes/Widget.php:234
 msgid "Ver fuente"
 msgstr ""
 
-#: includes/Widget.php:175
+#: includes/Widget.php:235
 msgid "Copiar"
 msgstr ""
 
-#: includes/Widget.php:176
+#: includes/Widget.php:236
 msgid "¡Copiado!"
 msgstr ""
 
-#: includes/Widget.php:177
+#: includes/Widget.php:237
 msgid "¿Te ha servido?"
 msgstr ""
 
-#: includes/Widget.php:178
+#: includes/Widget.php:238
 msgid "¡Gracias por tu feedback!"
+msgstr ""
+
+#: includes/Widget.php:240
+msgid "Resultados"
+msgstr ""
+
+#: includes/Widget.php:242
+msgid "Sugerencias:"
+msgstr ""
+
+#. translators: %s: nombre del asistente configurado en los ajustes.
+#: includes/Widget.php:244
+#, php-format
+msgid "¡Hola! Soy %s. ¿En qué puedo ayudarte? 😊"
 msgstr ""

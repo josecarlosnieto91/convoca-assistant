@@ -9,6 +9,9 @@
 	--convoca-primary: #2563eb;
 	--convoca-primary-hover: #1d4ed8;
 	--convoca-primary-light: rgba(37,99,235,0.1);
+	/* Color de acento para TEXTO (chips, enlaces): en oscuro se aclara para llegar a 4,5:1
+	   sin tocar --convoca-primary, que va de fondo con texto blanco (assistant#106). */
+	--convoca-accent-text: #2563eb;
 	--convoca-bg: #ffffff;
 	--convoca-text: #1f2937;
 	--convoca-border: #e5e7eb;
@@ -24,6 +27,10 @@
 		--convoca-text: #f9fafb;
 		--convoca-border: #4b5563;
 		--convoca-primary-light: rgba(59,130,246,0.2);
+		/* #93c5fd sobre #1f2937 (8,1:1) y sobre la burbuja #374151 (5,7:1). */
+		--convoca-accent-text: #93c5fd;
+		/* #6b7280 sobre #374151 daba 2,13:1; #cbd5e1 da 6,9:1. */
+		--convoca-muted: #cbd5e1;
 	}
 }
 
@@ -77,6 +84,12 @@
 	box-shadow: 0 6px 20px rgba(0,0,0,0.25);
 }
 
+/* El atributo `hidden` (shortcode embebido: sobra el botón flotante) tiene que ganar a la regla
+   `display: flex` de arriba: si no, el botón se sigue viendo sobre el chat embebido (assistant#102). */
+.convoca-assistant-toggle[hidden] {
+	display: none;
+}
+
 .convoca-assistant-toggle:focus-visible {
 	outline: 3px solid var(--convoca-primary);
 	outline-offset: 3px;
@@ -128,7 +141,7 @@
 	border: 1px solid var(--convoca-border);
 	border-radius: 16px;
 	background: var(--convoca-bg);
-	color: var(--convoca-primary);
+	color: var(--convoca-accent-text);
 	font-size: 13px;
 	cursor: pointer;
 	transition: all 0.15s;
@@ -155,7 +168,7 @@
 
 .convoca-related-chip:hover {
 	background: var(--convoca-primary-light);
-	color: var(--convoca-primary);
+	color: var(--convoca-accent-text);
 	border-color: var(--convoca-primary);
 }
 

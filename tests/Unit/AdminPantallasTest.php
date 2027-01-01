@@ -150,13 +150,32 @@ class AdminPantallasTest extends TestCase
         $this->assertStringContainsString('convoca-assistant-unanswered', $html, 'y tiene que llevar a donde se arregla');
     }
 
-    public function test_sin_pendientes_ni_arranque_instalado_avisa_de_lo_que_falta(): void
+    public function test_sin_pendientes_el_aviso_de_sin_respuesta_no_sale(): void
     {
         $GLOBALS['wpdb']->resultados = [[]];
 
-        $html = $this->salida([Admin::class, 'aviso_sin_respuesta']);
+        $this->assertSame('', $this->salida([Admin::class, 'aviso_sin_respuesta']), 'sin consultas pendientes no hay nada que avisar');
+    }
 
-        $this->assertStringContainsString('no hay consultas sin respuesta', $html);
-        $this->assertStringContainsString('Instalar el paquete de arranque', $html, 'un asistente sin preguntas de arranque no contesta nada');
+    public function test_el_aviso_de_arranque_sale_en_escritorio_y_plugins_y_dentro_del_asistente(): void
+    {
+        $GLOBALS['convoca_as_posts'] = [];
+
+        foreach (['dashboard', 'plugins', 'toplevel_page_convoca-assistant'] as $pantalla) {
+            $GLOBALS['convoca_as_pantalla'] = $pantalla;
+
+            $html = $this->salida([Admin::class, 'aviso_arranque']);
+
+            $this->assertStringContainsString('Instalar el paquete de arranque', $html, $pantalla . ': la CTA de arranque tiene que verse fuera de las 7 pantallas (assistant#117)');
+            $this->assertStringContainsString('convoca-assistant-settings', $html, 'y el enlace para desactivar el widget');
+        }
+    }
+
+    public function test_el_aviso_de_arranque_no_sale_en_pantallas_ajenas(): void
+    {
+        $GLOBALS['convoca_as_pantalla'] = 'edit.php';
+        $GLOBALS['convoca_as_posts'] = [];
+
+        $this->assertSame('', $this->salida([Admin::class, 'aviso_arranque']));
     }
 }

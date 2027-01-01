@@ -92,6 +92,17 @@ namespace {
 			return in_array( $type, array( 'post', 'page' ), true );
 		}
 	}
+	if ( ! function_exists( 'taxonomy_exists' ) ) {
+		/**
+		 * ¿Está registrada la taxonomía? (doble de WordPress).
+		 *
+		 * @param string $taxonomia Nombre.
+		 * @return bool
+		 */
+		function taxonomy_exists( $taxonomia ) {
+			return isset( $GLOBALS['convoca_as_taxonomias'][ $taxonomia ] );
+		}
+	}
 
 	if ( ! function_exists( 'get_post' ) ) {
 		function get_post( $id = null ) {
@@ -490,10 +501,13 @@ namespace {
 			// Lo que se inserta tiene que aparecer después en `get_posts()`: si no, «ya existe» nunca ve lo que
 			// acaba de crear esta misma petición y el paquete de arranque duplicaba en la segunda pasada.
 			$tipo = (string) ( $datos['post_type'] ?? 'post' );
-			$post = new \stdClass();
-			$post->ID         = $id;
-			$post->post_type  = $tipo;
-			$post->post_title = (string) ( $datos['post_title'] ?? '' );
+			$post = new \WP_Post();
+			$post->ID           = $id;
+			$post->post_type    = $tipo;
+			$post->post_status  = (string) ( $datos['post_status'] ?? 'publish' );
+			$post->post_title   = (string) ( $datos['post_title'] ?? '' );
+			$post->post_content = (string) ( $datos['post_content'] ?? '' );
+			$post->post_excerpt = (string) ( $datos['post_excerpt'] ?? '' );
 			$GLOBALS['convoca_as_posts'][ $tipo ][] = $post;
 
 			return $id;
@@ -532,7 +546,61 @@ namespace {
 	if ( ! function_exists( 'register_post_type' ) ) {
 		function register_post_type( $tipo, $args = array() ) {
 			$GLOBALS['convoca_as_tipos'][ $tipo ] = $args;
+			// El registro real hace que `post_type_exists()` lo vea a partir de ese momento: los
+			// dobles tienen que imitarlo (es lo que comprueba la activación).
+			if ( ! in_array( $tipo, (array) ( $GLOBALS['convoca_as_tipos_registrados'] ?? array( 'post', 'page' ) ), true ) ) {
+				$GLOBALS['convoca_as_tipos_registrados']   = (array) ( $GLOBALS['convoca_as_tipos_registrados'] ?? array( 'post', 'page' ) );
+				$GLOBALS['convoca_as_tipos_registrados'][] = $tipo;
+			}
 			return (object) array( 'name' => $tipo );
+		}
+	}
+	if ( ! function_exists( 'flush_rewrite_rules' ) ) {
+		/**
+		 * Vacía las reglas de reescritura (doble): apunta qué tipos había registrados en ese momento.
+		 *
+		 * @param bool $fuerte Si regenera también el .htaccess.
+		 * @return void
+		 */
+		function flush_rewrite_rules( $fuerte = true ) {
+			unset( $fuerte );
+			$GLOBALS['convoca_as_flush'][] = array_keys( (array) ( $GLOBALS['convoca_as_tipos'] ?? array() ) );
+		}
+	}
+	if ( ! function_exists( 'wp_mkdir_p' ) ) {
+		/**
+		 * Crea un directorio recursivamente (doble).
+		 *
+		 * @param string $directorio Ruta.
+		 * @return bool
+		 */
+		function wp_mkdir_p( $directorio ) {
+			return is_dir( $directorio ) || @mkdir( $directorio, 0777, true );
+		}
+	}
+	if ( ! function_exists( 'dbDelta' ) ) {
+		/**
+		 * Migración de esquema (doble: apunta el SQL).
+		 *
+		 * @param string $sql Sentencia.
+		 * @return array<int, string>
+		 */
+		function dbDelta( $sql ) {
+			$GLOBALS['convoca_as_dbdelta'][] = $sql;
+			return array();
+		}
+	}
+	if ( ! function_exists( 'register_setting' ) ) {
+		/**
+		 * Registra un ajuste (doble: apunta la llamada).
+		 *
+		 * @param string $grupo    Grupo.
+		 * @param string $nombre   Opción.
+		 * @param array  $args     Argumentos.
+		 * @return void
+		 */
+		function register_setting( $grupo, $nombre, $args = array() ) {
+			$GLOBALS['convoca_as_registros'][ $nombre ] = compact( 'grupo', 'args' );
 		}
 	}
 	if ( ! function_exists( 'register_taxonomy' ) ) {
@@ -615,6 +683,19 @@ namespace {
 
 			/** Consultas ejecutadas con query(). */
 			public $consultas = array();
+
+			/** Respuestas preparadas para get_col(). */
+			public $cols = array();
+
+			/**
+			 * Devuelve la siguiente columna preparada.
+			 *
+			 * @param string $sql Consulta.
+			 * @return array<int, string>
+			 */
+			public function get_col( $sql = '' ) {
+				return (array) ( array_shift( $this->cols ) ?? array() );
+			}
 
 			/**
 			 * Devuelve la siguiente respuesta preparada.
@@ -1447,12 +1528,16 @@ namespace {
 
 			foreach ( $objetos as $objeto ) {
 				foreach ( $taxonomias as $taxonomia ) {
-					foreach ( (array) ( $mapa[ $objeto ][ $taxonomia ] ?? array() ) as $term_id ) {
-						$salida[] = (object) array(
-							'term_id'   => (int) $term_id,
-							'object_id' => (int) $objeto,
-							'taxonomy'  => $taxonomia,
-						);
+					foreach ( (array) ( $mapa[ $objeto ][ $taxonomia ] ?? array() ) as $guardado ) {
+						// La prueba puede preparar ids sueltos o términos con nombre: se aceptan los dos.
+						$tid                 = is_object( $guardado ) ? (int) ( $guardado->term_id ?? 0 ) : (int) $guardado;
+						$termino             = new \WP_Term();
+						$termino->term_id    = $tid;
+						$termino->name       = is_object( $guardado ) ? (string) ( $guardado->name ?? '' ) : '';
+						$termino->taxonomy   = $taxonomia;
+						// `all_with_object_id` la añade como propiedad dinámica en WordPress.
+						$termino->object_id  = (int) $objeto;
+						$salida[]            = $termino;
 					}
 				}
 			}

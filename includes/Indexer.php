@@ -127,6 +127,12 @@ class Indexer {
 		add_action( 'update_option_home', array( __CLASS__, 'mark_dirty' ) );
 		add_action( 'update_option_siteurl', array( __CLASS__, 'mark_dirty' ) );
 
+		// Guardar los ajustes cambia las fuentes activas, los pesos por tipo, la longitud del
+		// contenido y el umbral: el índice publicado tiene que reconstruirse (assistant#89). Las
+		// tres pantallas (Ajustes, Conocimiento y Herramientas) comparten el mismo option, así que
+		// un solo gancho las cubre todas; sinónimos y palabras vacías se enganchan en Synonyms.
+		add_action( 'update_option_convoca_assistant_settings', array( __CLASS__, 'mark_dirty' ) );
+
 		// Taxonomy changes.
 		add_action( 'set_object_terms', array( __CLASS__, 'mark_dirty' ), 10, 1 );
 
@@ -220,15 +226,12 @@ class Indexer {
 	 * @return array{success: bool, count?: int, size?: int, error?: string}
 	 */
 	public static function regenerate(): array {
-		// Estado propio de la clase, no `$GLOBALS` (assistant#48). Con una variable global, una
-		// regeneración anidada —un `save_post` que dispara otra mientras la primera escribe— pisaba la
-		// marca y la de fuera borraba el «sucio» de un guardado concurrente.
-		// Si quedó un nivel abierto de una llamada que salió por un `return` temprano y ya no hay lock,
-		// la pila está sucia: se descarta en vez de bloquear todas las reconstrucciones siguientes.
-		if ( ! empty( self::$pila_dirty ) && false === get_transient( self::MARCA_RECONSTRUCCION ) ) {
-			self::$pila_dirty = array();
-		}
-
+		// Estado propio de la clase, no `$GLOBALS` (assistant#48). El nivel de anidamiento se
+		// detecta con la pila, que se cierra siempre en el `finally`. Antes se consultaba
+		// `get_transient( MARCA_RECONSTRUCCION )` para decidir si la pila estaba sucia, pero el
+		// cerrojo se guarda con `add_option()`/`get_option()`: el transient nunca existía, la
+		// condición era siempre cierta y la llamada anidada volvía a reconstruir encima de la
+		// primera (assistant#90).
 		self::$pila_dirty[] = (int) get_transient( 'convoca_assistant_index_dirty' );
 		$nivel              = count( self::$pila_dirty );
 
@@ -247,6 +250,21 @@ class Indexer {
 			);
 		}
 
+		try {
+			return self::reconstruir_indice();
+		} finally {
+			// Salga como salga (éxito, error temprano o excepción), el nivel se cierra: la pila no
+			// queda desequilibrada y la siguiente reconstrucción no se confunde con una anidada.
+			array_pop( self::$pila_dirty );
+		}
+	}
+
+	/**
+	 * Cuerpo de la reconstrucción, sin la guarda de anidamiento ni la pila (las lleva regenerate()).
+	 *
+	 * @return array{success: bool, count?: int, size?: int, error?: string}
+	 */
+	private static function reconstruir_indice(): array {
 		/**
 		 * Fires before the index is regenerated.
 		 */
@@ -399,9 +417,6 @@ class Indexer {
 			delete_transient( 'convoca_assistant_index_dirty' );
 			delete_transient( 'convoca_assistant_index_debounce' );
 		}
-
-		// Se cierra el nivel, salga como salga.
-		array_pop( self::$pila_dirty );
 
 		/**
 		 * Fires after the index has been regenerated.
@@ -568,6 +583,26 @@ class Indexer {
 		 * @param string $url The index URL.
 		 */
 		return apply_filters( 'convoca_assistant/index_url', $url );
+	}
+
+	/**
+	 * Get the graph file URL with the same cache-busting hash as the index.
+	 *
+	 * `graph.json` se sirve estático desde `uploads/`; sin la versión, tras reconstruir el índice
+	 * el navegador o la CDN podían seguir usando el grafo anterior (assistant#92).
+	 *
+	 * @return string
+	 */
+	public static function get_graph_url(): string {
+		$upload = wp_upload_dir();
+		$hash   = get_option( 'convoca_assistant_index_hash', '' );
+		$url    = $upload['baseurl'] . '/convoca-assistant/graph.json';
+
+		if ( $hash ) {
+			$url = add_query_arg( 'v', substr( $hash, 0, 8 ), $url );
+		}
+
+		return $url;
 	}
 
 	/**

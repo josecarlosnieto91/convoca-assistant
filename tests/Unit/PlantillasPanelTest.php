@@ -283,11 +283,31 @@ class PlantillasPanelTest extends TestCase
 	public function test_herramientas_avisa_cuando_la_importacion_ha_terminado(): void
 	{
 		$_GET['imported'] = '1';
+		$_GET['tipo'] = 'knowledge';
+		$_GET['faqs'] = '3';
+		$_GET['articulos'] = '2';
+		$_GET['sinonimos'] = '4';
+		$_GET['palabras_vacias'] = '5';
+		unset($_GET['import_error']);
 
 		$html = $this->pintar([Admin::class, 'render_tools']);
 
 		$this->assertStringContainsString('notice notice-success', $html, 'sin el aviso, una importación terminada se queda sin confirmar');
-		$this->assertStringContainsString('Importación completada.', $html);
+		$this->assertStringContainsString('Importación completada: 3 FAQs, 2 artículos de base de conocimiento, 4 sinónimos y 5 palabras vacías.', $html, 'el éxito dice cuánto se ha importado (assistant#109)');
+		unset($_GET['tipo'], $_GET['faqs'], $_GET['articulos'], $_GET['sinonimos'], $_GET['palabras_vacias']);
+	}
+
+	public function test_herramientas_muestra_el_error_de_importacion_sin_wp_die(): void
+	{
+		$_GET['import_error'] = 'El archivo no contiene JSON válido.';
+		unset($_GET['imported']);
+
+		$html = $this->pintar([Admin::class, 'render_tools']);
+
+		$this->assertStringContainsString('notice notice-error', $html);
+		$this->assertStringContainsString('El archivo no contiene JSON válido.', $html);
+		$this->assertStringContainsString('name="import_file"', $html, 'el formulario sigue ahí para reintentar');
+		unset($_GET['import_error']);
 	}
 
 	// ── Herramientas: los dos formularios y sus nonces ──────────────────────────────

@@ -105,7 +105,7 @@ class PlantillasConsultasTest extends TestCase
 
 		$this->assertStringContainsString('● Generado', $html);
 		$this->assertStringNotContainsString('● No generado', $html);
-		$this->assertMatchesRegularExpression('/<td>\s*3\s*<\/td>/', $html, 'las entradas del índice son las que hay en el fichero');
+		$this->assertMatchesRegularExpression('/<td[^>]*>\s*3\s*<\/td>/', $html, 'las entradas del índice son las que hay en el fichero');
 		$this->assertStringContainsString('abcdef1234567890', $html, 'el hash es lo que permite saber si el índice es el de esta versión del contenido');
 		$this->assertStringContainsString('Hace 5 minutos', $html, 'la última generación se cuenta desde su marca de tiempo');
 	}
@@ -181,7 +181,7 @@ class PlantillasConsultasTest extends TestCase
 		$this->assertStringContainsString('id="convoca-analytics-rows"', $html);
 		$this->assertStringContainsString('id="convoca-analytics-summary"', $html);
 		$this->assertStringContainsString('colspan="6"', $html, 'la fila de «Cargando…» tiene que cubrir la tabla entera');
-		foreach (['Consulta', 'Score', 'Fuente', 'Click', 'Tiempo', 'Fecha'] as $columna) {
+		foreach (['Consulta', 'Puntuación', 'Fuente', 'Clic', 'Tiempo', 'Fecha'] as $columna) {
 			$this->assertStringContainsString($columna, $html);
 		}
 	}

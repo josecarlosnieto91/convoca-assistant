@@ -41,14 +41,14 @@ class Settings {
 	/**
 	 * Casillas que manda cada pantalla (marca `_screen`): una casilla ausente en un envío con
 	 * marca solo significa «desmarcada» en la pantalla que la contiene (H-002).
+	 *
+	 * `ajustes` lista solo las casillas que pinta su formulario: las fuentes (`source_*`) viven
+	 * en Conocimiento (assistant#110) y no pueden estar aquí, o guardar Ajustes las apagaría al
+	 * no llegar en el POST (assistant#120).
 	 */
 	private const CHECKBOXES_POR_PANTALLA = array(
 		'ajustes'   => array(
 			'widget_enabled',
-			'source_post',
-			'source_page',
-			'source_convoca_faq',
-			'source_convoca_kb',
 			'search_fallback',
 			'search_rerank',
 			'log_enabled',
@@ -153,6 +153,10 @@ class Settings {
 
 		$output = self::sanear_checkboxes( $output, $input, $pantalla, $defaults );
 
+		// Valores que el panel ha acotado por estar fuera de rango (assistant#108): se guardan para
+		// que la pantalla de Ajustes lo diga en vez de acotarlos en silencio.
+		$acotados = array();
+
 		// IP y User-Agent se anonimizan siempre (hash con sal del sitio): el antiguo
 		// ajuste no tenía efecto y no se puede desactivar (H-003).
 		$output['log_anonymous'] = true;
@@ -193,7 +197,7 @@ class Settings {
 				case 'search_bm25_k1':
 				case 'search_bm25_b':
 				case 'search_rerank_weight':
-					$output[ $key ] = self::acotar( (float) $value, $key );
+					$output[ $key ] = self::acotar( (float) $value, $key, $acotados );
 					break;
 
 				// Motor del buscador: solo dos valores válidos.
@@ -216,7 +220,7 @@ class Settings {
 				case 'answer_max_length':
 				case 'log_retention_days':
 				case 'widget_auto_open_scroll':
-					$output[ $key ] = (int) self::acotar( absint( $value ), $key );
+					$output[ $key ] = (int) self::acotar( absint( $value ), $key, $acotados );
 					break;
 
 				// Strings.
@@ -255,7 +259,24 @@ class Settings {
 			}
 		}
 
+		self::recordar_acotados( $acotados );
+
 		return $output;
+	}
+
+	/**
+	 * Deja apuntado (60 s) qué ajustes se han acotado, para que el panel lo diga (assistant#108).
+	 *
+	 * @param array<int, string> $acotados Claves acotadas.
+	 * @return void
+	 */
+	private static function recordar_acotados( array $acotados ): void {
+		if ( array() === $acotados ) {
+			delete_transient( 'convoca_assistant_ajustes_acotados' );
+			return;
+		}
+
+		set_transient( 'convoca_assistant_ajustes_acotados', array_values( array_unique( $acotados ) ), 60 );
 	}
 
 	/**
@@ -327,18 +348,24 @@ class Settings {
 	/**
 	 * Acota un número a su rango, o devuelve el valor por defecto si no hay rango.
 	 *
-	 * @param float|int $valor Valor.
-	 * @param string    $clave Ajuste.
+	 * @param float|int          $valor    Valor.
+	 * @param string             $clave    Ajuste.
+	 * @param array<int, string> $acotados Claves que se han tenido que acotar.
 	 * @return float|int
 	 */
-	private static function acotar( $valor, string $clave ) {
+	private static function acotar( $valor, string $clave, array &$acotados ) {
 		if ( ! isset( self::RANGOS[ $clave ] ) ) {
 			return $valor;
 		}
 
 		[ $minimo, $maximo ] = self::RANGOS[ $clave ];
+		$acotado             = max( $minimo, min( $maximo, $valor ) );
 
-		return max( $minimo, min( $maximo, $valor ) );
+		if ( (float) $acotado !== (float) $valor ) {
+			$acotados[] = $clave;
+		}
+
+		return $acotado;
 	}
 
 	/**

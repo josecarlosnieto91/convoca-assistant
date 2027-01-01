@@ -81,3 +81,9 @@
 	padding: 4px 0;
 	font-size: 13px;
 }
+
+/* El selector de fichero de Herramientas desbordaba a 390 px (396/390): se limita al ancho
+   de su columna (assistant#116). */
+.convoca-assistant-admin input[type="file"] {
+	max-width: 100%;
+}

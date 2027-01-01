@@ -204,6 +204,33 @@ namespace {
 			}
 		}
 	}
+	if ( ! class_exists( 'WP_Term' ) ) {
+		/**
+		 * Término de WordPress (doble mínimo): los campos que leen los proveedores.
+		 */
+		class WP_Term {
+			/** @var int */
+			public $term_id = 0;
+			/** @var string */
+			public $name = '';
+			/** @var string */
+			public $slug = '';
+			/** @var int */
+			public $term_group = 0;
+			/** @var int */
+			public $term_taxonomy_id = 0;
+			/** @var string */
+			public $taxonomy = '';
+			/** @var string */
+			public $description = '';
+			/** @var int */
+			public $parent = 0;
+			/** @var int */
+			public $count = 0;
+			/** @var int Propiedad dinámica de `fields => all_with_object_id`. */
+			public $object_id = 0;
+		}
+	}
 	if ( ! class_exists( 'WP_Post' ) ) {
 		/**
 		 * Entrada de WordPress (doble mínimo): los campos que leen los proveedores.

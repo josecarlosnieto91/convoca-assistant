@@ -197,6 +197,16 @@ class Statistics {
 			ARRAY_A
 		);
 
+		// Los saludos no son consultas de contenido: no ensucian «Top consultas» (assistant#112).
+		$top_queries = array_values(
+			array_filter(
+				is_array( $top_queries ) ? $top_queries : array(),
+				static function ( $fila ) {
+					return ! self::es_saludo( (string) ( $fila['query'] ?? '' ) );
+				}
+			)
+		);
+
 		$daily = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT DATE(created_at) as day, COUNT(*) as count
@@ -207,16 +217,63 @@ class Statistics {
 			ARRAY_A
 		);
 
+		// «Sin respuesta» es una sola cosa en el panel, el aviso y la pantalla (assistant#112):
+		// consultas distintas que se quedaron sin respuesta y que hoy siguen sin contestarse.
+		// Antes el panel hacía `total - found` (histórico) y los otros dos usaban esta lista.
+		$sin_respuesta = count( self::get_unanswered( 200, $days * DAY_IN_SECONDS ) );
+
 		return array(
 			'total'           => $total,
 			'found'           => $found,
-			'not_found'       => $total - $found,
+			'not_found'       => $sin_respuesta,
 			'resolution_rate' => $total > 0 ? round( ( $found / $total ) * 100, 1 ) : 0,
 			'avg_score'       => round( $avg_score, 4 ),
 			'avg_time_ms'     => round( $avg_time, 2 ),
 			'top_queries'     => $top_queries,
 			'daily'           => $daily,
 		);
+	}
+
+	/**
+	 * ¿La consulta es un saludo de cortesía?
+	 *
+	 * Los saludos se contestan sin buscar y no son una pregunta de contenido: no cuentan como
+	 * «sin respuesta» ni entran en «Top consultas» (assistant#112). Misma lista que el widget.
+	 *
+	 * @param string $query Consulta.
+	 * @return bool
+	 */
+	public static function es_saludo( string $query ): bool {
+		$normalizada = mb_strtolower( trim( $query ) );
+		$normalizada = trim( (string) preg_replace( '/[¿?!¡,.;:]+/u', '', $normalizada ) );
+		$normalizada = trim( (string) preg_replace( '/\s+/u', ' ', $normalizada ) );
+
+		if ( '' === $normalizada ) {
+			return false;
+		}
+
+		$saludos = array(
+			'hola',
+			'buenos días',
+			'buenos dias',
+			'buenas tardes',
+			'buenas noches',
+			'hey',
+			'hello',
+			'hi',
+			'saludos',
+			'qué tal',
+			'que tal',
+			'buenass',
+		);
+
+		foreach ( $saludos as $saludo ) {
+			if ( $normalizada === $saludo || str_starts_with( $normalizada, $saludo . ' ' ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**
@@ -334,7 +391,9 @@ class Statistics {
 			array_filter(
 				(array) $filas,
 				static function ( $fila ) {
-					return ! self::tiene_respuesta( (string) ( $fila['query'] ?? '' ) );
+					$consulta = (string) ( $fila['query'] ?? '' );
+
+					return ! self::es_saludo( $consulta ) && ! self::tiene_respuesta( $consulta );
 				}
 			)
 		);

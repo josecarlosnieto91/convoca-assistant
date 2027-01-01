@@ -9,8 +9,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<?php if ( isset( $_GET['saved'] ) ) : ?>
 		<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Sinónimos guardados correctamente.', 'convoca-assistant' ); ?></p></div>
 	<?php endif; ?>
+	<?php if ( isset( $_GET['updated'] ) ) : ?>
+		<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Sinónimo actualizado.', 'convoca-assistant' ); ?></p></div>
+	<?php endif; ?>
 	<?php if ( isset( $_GET['removed'] ) ) : ?>
 		<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Sinónimo eliminado.', 'convoca-assistant' ); ?></p></div>
+	<?php endif; ?>
+	<?php if ( isset( $_GET['error'] ) && 'empty_term' === sanitize_key( wp_unslash( (string) $_GET['error'] ) ) ) : ?>
+		<div class="notice notice-warning is-dismissible"><p><?php esc_html_e( 'Escribe un término para el sinónimo.', 'convoca-assistant' ); ?></p></div>
 	<?php endif; ?>
 
 	<div class="convoca-admin-row">
@@ -22,13 +28,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 					<?php wp_nonce_field( 'convoca_assistant_synonym_add' ); ?>
 					<table class="form-table">
 						<tr>
-							<th scope="row"><?php esc_html_e( 'Término', 'convoca-assistant' ); ?></th>
-							<td><input type="text" name="term" required class="regular-text" placeholder="ej: ordenador" /></td>
+							<th scope="row" id="convoca-th-term"><?php esc_html_e( 'Término', 'convoca-assistant' ); ?></th>
+							<td><input type="text" id="convoca-field-term" name="term" required aria-labelledby="convoca-th-term" class="regular-text" placeholder="ej: ordenador" /></td>
 						</tr>
 						<tr>
-							<th scope="row"><?php esc_html_e( 'Sinónimos', 'convoca-assistant' ); ?></th>
+							<th scope="row" id="convoca-th-synonyms"><?php esc_html_e( 'Sinónimos', 'convoca-assistant' ); ?></th>
 							<td>
-								<textarea name="synonyms" rows="3" class="large-text" placeholder="computadora, pc, equipo (uno por línea)"></textarea>
+								<textarea id="convoca-field-synonyms" name="synonyms" rows="3" aria-labelledby="convoca-th-synonyms" class="large-text" placeholder="computadora, pc, equipo (uno por línea)"></textarea>
 								<p class="description"><?php esc_html_e( 'Un sinónimo por línea.', 'convoca-assistant' ); ?></p>
 							</td>
 						</tr>
@@ -47,11 +53,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 					<p><?php esc_html_e( 'No hay sinónimos definidos.', 'convoca-assistant' ); ?></p>
 				<?php else : ?>
 					<table class="wp-list-table widefat fixed striped">
+						<caption class="screen-reader-text"><?php esc_html_e( 'Sinónimos definidos', 'convoca-assistant' ); ?></caption>
 						<thead>
 							<tr>
-								<th><?php esc_html_e( 'Término', 'convoca-assistant' ); ?></th>
-								<th><?php esc_html_e( 'Sinónimos', 'convoca-assistant' ); ?></th>
-								<th><?php esc_html_e( 'Acción', 'convoca-assistant' ); ?></th>
+								<th scope="col"><?php esc_html_e( 'Término', 'convoca-assistant' ); ?></th>
+								<th scope="col"><?php esc_html_e( 'Sinónimos', 'convoca-assistant' ); ?></th>
+								<th scope="col"><?php esc_html_e( 'Acción', 'convoca-assistant' ); ?></th>
 							</tr>
 						</thead>
 						<tbody>
@@ -77,15 +84,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 	</div>
 
 	<div class="convoca-admin-card">
-		<h2><?php esc_html_e( 'Stop Words', 'convoca-assistant' ); ?></h2>
+		<h2><?php esc_html_e( 'Palabras vacías', 'convoca-assistant' ); ?></h2>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<input type="hidden" name="action" value="convoca_assistant_stop_words_save" />
 			<?php wp_nonce_field( 'convoca_assistant_stop_words_save' ); ?>
-			<textarea name="stop_words" rows="6" class="large-text"><?php
+			<label for="convoca-field-stop-words" class="screen-reader-text"><?php esc_html_e( 'Palabras vacías', 'convoca-assistant' ); ?></label>
+			<textarea id="convoca-field-stop-words" name="stop_words" rows="6" class="large-text"><?php
 				echo esc_textarea( implode( "\n", Convoca\Assistant\Synonyms::get_stop_words() ) );
 			?></textarea>
 			<p class="description"><?php esc_html_e( 'Una palabra por línea. Estas palabras se ignorarán en las búsquedas.', 'convoca-assistant' ); ?></p>
-			<?php submit_button( __( 'Guardar stop words', 'convoca-assistant' ) ); ?>
+			<?php submit_button( __( 'Guardar palabras vacías', 'convoca-assistant' ) ); ?>
 		</form>
 	</div>
 </div>

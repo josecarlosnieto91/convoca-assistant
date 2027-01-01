@@ -195,7 +195,18 @@
 		/* ── Open / Close / Toggle ──────────────── */
 
 		async open() {
-			if (this.isOpen) return;
+			// Si ya está abierto y cargó bien, nada que hacer. Si el intento anterior falló, se
+			// vuelve a intentar (assistant#99).
+			if (this.isOpen && !this.loadFailed) return;
+
+			// El panel se abre ANTES de descargar el motor o el índice: el estado «Preparando
+			// asistente…» y el mensaje de error se escriben dentro del panel, y antes se pintaban
+			// en un contenedor aún oculto (display:none): un fallo de red parecía un clic muerto.
+			if (this.loadFailed) {
+				this.dom.messages?.querySelectorAll('.convoca-error').forEach((nodo) => nodo.remove());
+			}
+			this.loadFailed = false;
+			this.mostrarPanel();
 
 			// Motor en carga diferida: si todavía no está, se descarga ahora.
 			if (!this.chat) {
@@ -205,14 +216,14 @@
 					await this.loadEngine();
 				} catch (error) {
 					this.hideStatus();
-					this.showError('No se pudo cargar el asistente. Recarga la página e inténtalo de nuevo.');
+					this.fallar('No se pudo cargar el asistente. Recarga la página e inténtalo de nuevo.');
 					return;
 				}
 
 				this.hideStatus();
 
 				if (!this.chat) {
-					this.showError('No se pudo cargar el asistente. Recarga la página e inténtalo de nuevo.');
+					this.fallar('No se pudo cargar el asistente. Recarga la página e inténtalo de nuevo.');
 					return;
 				}
 			}
@@ -221,41 +232,143 @@
 			if (this.chat && !this.chat.ready && !this.loadingIndex) {
 				this.loadingIndex = true;
 				this.showStatus(this.config.i18n?.loading || 'Preparando asistente…');
-				const loaded = await this.chat.init();
+				let loaded = false;
+				try {
+					loaded = await this.chat.init();
+				} catch (error) {
+					loaded = false;
+				}
 				this.loadingIndex = false;
 				this.hideStatus();
 				if (!loaded) {
-					this.showError('No se pudo cargar la base de conocimiento.');
+					this.fallar('No se pudo cargar la base de conocimiento.');
 					return;
 				}
 			}
 
-			this.isOpen = true;
-			this.dom.container.classList.add('convoca-open');
-			this.dom.container.setAttribute('aria-hidden', 'false');
-			this.dom.toggle.setAttribute('aria-label', 'Cerrar asistente virtual');
-			this.dom.widget.classList.remove('convoca-idle');
-			this.dom.input.focus();
 			this.showSuggestions();
 			this.scrollToBottom();
 		}
 
+		/**
+		 * Deja el panel visible y el botón con su estado (aria-expanded incluido).
+		 */
+		mostrarPanel() {
+			this.isOpen = true;
+			this.dom.container.classList.add('convoca-open');
+			this.dom.container.setAttribute('aria-hidden', 'false');
+			if (this.dom.toggle) {
+				this.dom.toggle.setAttribute('aria-label', 'Cerrar asistente virtual');
+				this.dom.toggle.setAttribute('aria-expanded', 'true');
+			}
+			this.dom.widget?.classList.remove('convoca-idle');
+			if (this.dom.input) this.dom.input.focus();
+		}
+
+		/**
+		 * Marca el intento como fallido y deja el error visible dentro del panel abierto.
+		 *
+		 * @param {string} mensaje
+		 */
+		fallar(mensaje) {
+			this.loadFailed = true;
+			this.showError(mensaje);
+		}
+
 		close() {
-			if (!this.isOpen) return;
+			// En modo embebido no hay botón que abra ni cierre: cerrar dejaría el chat visible con
+			// aria-hidden="true" y el foco de teclado entrando en contenido oculto a AT
+			// (assistant#101).
+			if (this.inline || !this.isOpen) return;
 			this.isOpen = false;
 			this.dom.container.classList.remove('convoca-open');
 			this.dom.container.setAttribute('aria-hidden', 'true');
 			if (this.dom.toggle) {
 				this.dom.toggle.setAttribute('aria-label', 'Abrir asistente virtual');
+				this.dom.toggle.setAttribute('aria-expanded', 'false');
 				this.dom.toggle.focus();
 			}
 		}
 
 		toggle() {
-			this.isOpen ? this.close() : this.open();
+			// Con un error visible, el clic reintenta en vez de cerrar (assistant#99).
+			if (this.isOpen && !this.loadFailed) {
+				this.close();
+			} else {
+				this.open();
+			}
 		}
 
 		/* ── Send message ───────────────────────── */
+
+		/**
+		 * Pregunta al endpoint /search del servidor y devuelve los resultados normalizados.
+		 *
+		 * El servidor devuelve `exact_title`; el widget mira `exactTitle` (assistant#97).
+		 *
+		 * @param {string} query
+		 * @returns {Promise<Array>}
+		 */
+		async buscarEnServidor(query) {
+			const respuesta = await fetch(this.config.restUrl + 'search', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': this.config.nonce },
+				body: JSON.stringify({ query }),
+			});
+			const datos = respuesta.ok ? await respuesta.json() : { results: [] };
+			return this.normalizarResultadosServidor(datos);
+		}
+
+		/**
+		 * Pasa los resultados de /search a la forma que usa el render del widget.
+		 *
+		 * @param {Object} datos Respuesta del endpoint.
+		 * @returns {Array}
+		 */
+		normalizarResultadosServidor(datos) {
+			const lista = Array.isArray(datos?.results) ? datos.results : [];
+			return lista
+				.filter(r => r && r.entry && typeof r.entry === 'object')
+				.map(r => ({
+					entry: r.entry,
+					score: parseFloat(r.score) || 0,
+					exactTitle: !!(r.exact_title || r.exactTitle),
+				}));
+		}
+
+		/**
+		 * Agrupa resultados por categoría como hace el motor de cliente (para el modo Servidor).
+		 *
+		 * @param {Array} resultados Resultados normalizados.
+		 * @returns {Array}
+		 */
+		agruparResultados(resultados) {
+			const clusters = [];
+			const vistos = new Set();
+
+			for (const resultado of resultados) {
+				const entry = resultado.entry;
+				const cats = entry.categories || [];
+				const tema = cats.length > 0 ? cats[0] : '';
+				let cluster = clusters.find(c => c.theme === tema);
+				if (!cluster) {
+					cluster = { theme: tema, entries: [], scores: [] };
+					clusters.push(cluster);
+				}
+				if (!vistos.has(entry.id)) {
+					cluster.entries.push(entry);
+					cluster.scores.push(resultado.score);
+					vistos.add(entry.id);
+				}
+			}
+
+			for (const c of clusters) {
+				c.avgScore = c.scores.reduce((a, b) => a + b, 0) / (c.scores.length || 1);
+				c.entries = c.entries.slice(0, 3);
+			}
+
+			return clusters.sort((a, b) => b.avgScore - a.avgScore).slice(0, 3);
+		}
 
 		async send(text) {
 			const query = (text || this.dom.input.value).trim();
@@ -275,8 +388,9 @@
 			const normalized = query.toLowerCase().trim().replace(/[¿?!¡,.]/g, '');
 			if (greetings.includes(normalized) || greetings.some(g => normalized === g) || greetings.some(g => normalized.startsWith(g + ' '))) {
 				const name = this.config.settings?.title || 'Asistente Virtual';
-				this.addBotMessage(`¡Hola! Soy ${name}. ¿En qué puedo ayudarte? 😊`, '');
-				this.logInteraction(query, [], 0);
+				const plantilla = this.config.i18n?.welcomeReply || '¡Hola! Soy %s. ¿En qué puedo ayudarte? 😊';
+				this.addBotMessage(plantilla.replace('%s', name));
+				// El saludo no es una consulta sin respuesta: no se registra (assistant#112).
 				return;
 			}
 
@@ -288,17 +402,11 @@
 
 			if (mode === 'server' || mode === 'both') {
 				// El ajuste «Servidor»/«Ambos» llega al front y cambia el motor de verdad.
-				const respuesta = await fetch(this.config.restUrl + 'search', {
-					method: 'POST',
-					headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': this.config.nonce },
-					body: JSON.stringify({ query }),
-				});
-				const datos = respuesta.ok ? await respuesta.json() : { results: [] };
-				const servidor = Array.isArray(datos.results) ? datos.results : [];
+				const servidor = await this.buscarEnServidor(query);
 				if (mode === 'server') {
 					results  = servidor;
-					clusters = [{ label: '', items: servidor }];
-					related  = [];
+					clusters = this.agruparResultados(servidor);
+					related  = this.chat.getRelatedContent ? this.chat.getRelatedContent(servidor) : [];
 				} else {
 					const local = this.chat.search(query);
 					const vistos = new Set(servidor.map(r => r.entry?.id));
@@ -308,6 +416,17 @@
 				}
 			} else {
 				({ results, clusters, related } = this.chat.search(query));
+
+				// Respaldo en servidor (assistant#91): con el modo Cliente y el ajuste activo, si
+				// el navegador no encuentra nada se pregunta al endpoint /search.
+				if (results.length === 0 && this.config.settings?.searchFallback) {
+					const servidor = await this.buscarEnServidor(query);
+					if (servidor.length > 0) {
+						results  = servidor;
+						clusters = this.agruparResultados(servidor);
+						related  = this.chat.getRelatedContent ? this.chat.getRelatedContent(servidor) : [];
+					}
+				}
 			}
 			const elapsed = Math.round(performance.now() - start);
 
@@ -345,6 +464,10 @@
 		 */
 		showClusteredResults(clusters, results, query, elapsed) {
 			const hasMultipleThemes = clusters.length > 1;
+			// En modo «Servidor» se listan todas las fuentes aunque caigan en un solo tema: el
+			// endpoint devuelve hasta `search_max_results` y antes solo se veía la primera
+			// (assistant#97). En cliente se mantiene el comportamiento de siempre.
+			const listarFuentes = hasMultipleThemes || (this.config.settings?.searchMode === 'server' && results.length > 1);
 
 			// Respuesta directa si el mejor resultado es una fuente prioritaria con
 			// alta confianza (p. ej. match exacto de título en una FAQ). Así el chat
@@ -364,16 +487,19 @@
 				return;
 			}
 
-			if (hasMultipleThemes && clusters.length >= 2) {
-				// Hybrid response
-				const sourceCount = results.length;
+			if (listarFuentes && clusters.length >= 1) {
+				// La cabecera cuenta las fuentes que se listan debajo (assistant#121): agruparResultados
+				// recorta a 3 entradas por tema y 3 temas, así que `results.length` anunciaba 10 y se
+				// veían 3.
+				const sourceCount = clusters.reduce((total, c) => total + c.entries.length, 0);
 				const div = document.createElement('div');
 				div.className = 'convoca-message convoca-message-bot convoca-hybrid';
 
 				let html = `<div class="convoca-message-text"><p><strong>He encontrado información en ${sourceCount} fuentes:</strong></p></div>`;
 
 				for (const cluster of clusters) {
-					html += `<div class="convoca-cluster"><div class="convoca-cluster-theme">📂 ${this.escapeHtml(cluster.theme)}</div>`;
+					const themeLabel = cluster.theme || this.config.i18n?.resultsLabel || 'Resultados';
+					html += `<div class="convoca-cluster"><div class="convoca-cluster-theme">📂 ${this.escapeHtml(themeLabel)}</div>`;
 					for (const entry of cluster.entries) {
 						const sourceLabel = entry.type === 'convoca_faq' ? 'FAQ' :
 						                   entry.type === 'convoca_kb' ? 'Base de Conocimiento' :
@@ -410,22 +536,32 @@
 			div.className = 'convoca-message convoca-message-bot convoca-result';
 
 			const maxLen = parseInt(this.config.settings?.maxAnswerLength, 10) || 600;
-			const text = this.truncate(entry.excerpt || entry.content, maxLen);
-			const renderedContent = this.renderMarkdown(text);
+			const textoBase = String(entry.excerpt || entry.content || '').trim();
+			const tieneTexto = textoBase !== '';
+			// Una entrada sin excerpt ni content no se presenta como respuesta vacía: se enseña su
+			// título (y sin botones de valorar/copiar, que no tendrían nada que valorar; assistant#105).
+			const renderedContent = tieneTexto
+				? this.renderMarkdown(this.truncate(textoBase, maxLen))
+				: `<p><strong>${this.escapeHtml(entry.title || '')}</strong></p>`;
 			const sourceLink = entry.url
 				? `<div class="convoca-message-source"><a href="${this.escapeHtml(entry.url)}" target="_blank" rel="noopener noreferrer">→ ${this.escapeHtml(entry.title)}</a></div>`
 				: '';
-
-			div.innerHTML = `<div class="convoca-message-text">${renderedContent}</div>${sourceLink}
+			const actions = tieneTexto
+				? `
 				<div class="convoca-message-actions">
 					<button class="convoca-action-feedback" data-vote="up" data-query="${this.escapeHtml(query)}" data-id="${entry.id}" data-score="${result.score}" title="Me sirvió" aria-label="Me sirvió esta respuesta">👍</button>
 					<button class="convoca-action-feedback" data-vote="down" data-query="${this.escapeHtml(query)}" title="No me sirvió" aria-label="No me sirvió esta respuesta">👎</button>
 					<button class="convoca-action-copy" title="Copiar respuesta" aria-label="Copiar respuesta">📋</button>
-				</div>`;
+				</div>`
+				: '';
+
+			div.innerHTML = `<div class="convoca-message-text">${renderedContent}</div>${sourceLink}${actions}`;
 
 			this.dom.messages.appendChild(div);
 			this.scrollToBottom();
-			this.bindResultActions(div, query, entry, result.score);
+			if (tieneTexto) {
+				this.bindResultActions(div, query, entry, result.score);
+			}
 		}
 
 		/**
@@ -465,7 +601,7 @@
 		 */
 		addBotMessage(text, cls = '') {
 			const div = document.createElement('div');
-			div.className = `convoca-message convoca-message-bot ${cls}`;
+			div.className = ['convoca-message', 'convoca-message-bot', cls].filter(Boolean).join(' ');
 			div.textContent = text;
 			this.dom.messages.appendChild(div);
 			this.scrollToBottom();
@@ -610,13 +746,14 @@
 				return;
 			}
 
-			const suggestions = [
-				'¿Cómo funciona?',
-				'¿Qué servicios ofrecéis?',
-				'¿Cómo puedo contactar?',
-			];
+			const suggestions = this.sugerenciasDeLaBase();
+			if (suggestions.length === 0) {
+				container.style.display = 'none';
+				return;
+			}
 
-			container.innerHTML = '<div class="convoca-suggestions-label">Sugerencias:</div>' +
+			const label = this.config.i18n?.suggestionsLabel || 'Sugerencias:';
+			container.innerHTML = `<div class="convoca-suggestions-label">${this.escapeHtml(label)}</div>` +
 				suggestions.map(s =>
 					`<button class="convoca-suggestion-chip" data-query="${this.escapeHtml(s)}">${this.escapeHtml(s)}</button>`
 				).join('');
@@ -625,6 +762,27 @@
 			container.querySelectorAll('.convoca-suggestion-chip').forEach(btn => {
 				btn.addEventListener('click', () => this.send(btn.dataset.query));
 			});
+		}
+
+		/**
+		 * Hasta tres sugerencias tomadas del índice cargado (assistant#104).
+		 *
+		 * Antes eran tres frases fijas en el JS: ni traducibles ni ligadas a la base, así que
+		 * «¿Cómo funciona?» contestaba «No encontré una respuesta». Ahora se usan títulos de
+		 * entradas con texto (primero las fuentes prioritarias, FAQ/KB): pulsar una encuentra algo.
+		 *
+		 * @returns {string[]}
+		 */
+		sugerenciasDeLaBase() {
+			const entries = this.chat?.index?.entries || [];
+			const priorityTypes = this.chat?.config?.settings?.priorityTypes || this.config.settings?.priorityTypes || ['convoca_faq', 'convoca_kb'];
+			const conTexto = entries.filter(e => e && e.title && String(e.excerpt || e.content || '').trim() !== '');
+			const prioritarias = conTexto.filter(e => priorityTypes.includes(e.type));
+			const lista = (prioritarias.length > 0 ? prioritarias : conTexto)
+				.map(e => String(e.title).trim())
+				.filter((t, i, arr) => t !== '' && arr.indexOf(t) === i);
+
+			return lista.slice(0, 3);
 		}
 
 		hideSuggestions() {
@@ -746,8 +904,9 @@
 		}
 
 		onGlobalKey(e) {
-			// Escape to close
-			if (e.key === 'Escape' && this.isOpen) {
+			// Escape to close. En modo embebido el chat no se cierra: sigue visible y aria-hidden
+			// dejaría el foco dentro de contenido oculto a las tecnologías de apoyo (assistant#101).
+			if (e.key === 'Escape' && this.isOpen && !this.inline) {
 				this.close();
 				return;
 			}

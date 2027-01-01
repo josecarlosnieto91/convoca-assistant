@@ -9,12 +9,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 	<div class="convoca-admin-card">
 		<table class="wp-list-table widefat fixed striped" id="convoca-unanswered-table">
+			<caption class="screen-reader-text"><?php esc_html_e( 'Consultas sin respuesta', 'convoca-assistant' ); ?></caption>
 			<thead>
 				<tr>
-					<th><?php esc_html_e( 'Consulta', 'convoca-assistant' ); ?></th>
-					<th><?php esc_html_e( 'Veces', 'convoca-assistant' ); ?></th>
-					<th><?php esc_html_e( 'Última vez', 'convoca-assistant' ); ?></th>
-					<th><?php esc_html_e( 'Acción', 'convoca-assistant' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Consulta', 'convoca-assistant' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Veces', 'convoca-assistant' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Última vez', 'convoca-assistant' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Acción', 'convoca-assistant' ); ?></th>
 				</tr>
 			</thead>
 			<tbody id="convoca-unanswered-rows">

@@ -247,18 +247,19 @@ class Installer {
 	public static function activate(): void {
 		self::db_init();
 		self::maybe_upgrade();
+
+		// En la petición de activación `init` ya se disparó: los CPT que Knowledge_Base engancha
+		// allí no existen todavía. Si se vacían las reglas antes de registrarlos, la opción
+		// `rewrite_rules` se guarda sin `/faq/` ni `/knowledge-base/` y ambas URLs dan 404 hasta
+		// guardar Enlaces permanentes (assistant#88); y el índice salía sin las 6 FAQs del paquete
+		// de arranque (assistant#87). Se registran primero, como en el ejemplo de la documentación
+		// de register_post_type() para vaciar reglas en la activación.
+		self::registrar_tipos_de_contenido();
 		flush_rewrite_rules();
 
 		// El paquete de arranque: sin él, el asistente nace vacío y las preguntas de siempre (la cuota,
 		// dónde está el centro) se quedan sin respuesta hasta que alguien se siente a escribir (assistant#12).
-		if ( class_exists( 'Convoca\\Assistant\\Starter_Pack' ) ) {
-			try {
-				Starter_Pack::instalar();
-			} catch ( \Throwable $e ) {
-				// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-				error_log( 'Convoca Assistant: no se pudo instalar el paquete de arranque: ' . $e->getMessage() );
-			}
-		}
+		self::instalar_paquete_de_arranque();
 
 		// Regenerate index on activation so the assistant has content immediately.
 		if ( class_exists( 'Convoca\\Assistant\\Indexer' ) ) {
@@ -286,6 +287,46 @@ class Installer {
 					HOUR_IN_SECONDS
 				);
 			}
+		}
+	}
+
+	/**
+	 * Instala el paquete de arranque, sin dejar que un fallo aborte la activación.
+	 */
+	private static function instalar_paquete_de_arranque(): void {
+		if ( ! class_exists( 'Convoca\\Assistant\\Starter_Pack' ) ) {
+			return;
+		}
+
+		try {
+			Starter_Pack::instalar();
+		} catch ( \Throwable $e ) {
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			error_log( 'Convoca Assistant: no se pudo instalar el paquete de arranque: ' . $e->getMessage() );
+		}
+	}
+
+	/**
+	 * Registra los tipos de contenido y taxonomías del asistente si aún no están.
+	 *
+	 * En la activación no se ha ejecutado `init`, así que los CPT de `Knowledge_Base` no existen:
+	 * sin ellos `Provider_Registry` deja fuera FAQ y KB y el grafo no ve sus taxonomías (assistant#87).
+	 */
+	private static function registrar_tipos_de_contenido(): void {
+		if ( ! class_exists( __NAMESPACE__ . '\\Knowledge_Base' ) ) {
+			return;
+		}
+
+		if ( ! post_type_exists( 'convoca_faq' ) ) {
+			Knowledge_Base::register_faq_cpt();
+		}
+
+		if ( ! post_type_exists( 'convoca_kb' ) ) {
+			Knowledge_Base::register_kb_cpt();
+		}
+
+		if ( ! taxonomy_exists( 'convoca_faq_cat' ) || ! taxonomy_exists( 'convoca_kb_cat' ) ) {
+			Knowledge_Base::register_taxonomies();
 		}
 	}
 
@@ -363,7 +404,9 @@ class Installer {
 			KEY created_at (created_at)
 		) {$charset};";
 
-		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+		if ( ! function_exists( 'dbDelta' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+		}
 		dbDelta( $sql );
 	}
 

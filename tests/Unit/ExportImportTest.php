@@ -121,119 +121,136 @@ class ExportImportTest extends TestCase
         Export_Import::handle_export();
     }
 
+    /**
+     * Ejecuta handle_import() en un proceso aparte y devuelve la URL de redirección.
+     *
+     * `import_error()` termina en `exit` (como antes `wp_die`), así que la única forma de
+     * comprobar el efecto real —redirige a Herramientas con el mensaje— es en un hijo.
+     *
+     * @param array<string, mixed> $ficheros $_FILES a simular.
+     * @return string Salida del proceso (incluye la URL de wp_safe_redirect).
+     */
+    private function importar_en_proceso(array $ficheros): string
+    {
+        $script = sys_get_temp_dir() . '/convoca-import-' . getmypid() . '-' . uniqid() . '.php';
+        $payload = var_export($ficheros, true);
+        file_put_contents(
+            $script,
+            '<?php' . "\n"
+            . 'require ' . var_export(dirname(__DIR__) . '/bootstrap.php', true) . ';' . "\n"
+            . '$GLOBALS["convoca_as_caps"] = ["manage_options" => true];' . "\n"
+            . '$GLOBALS["convoca_as_nonce"] = true;' . "\n"
+            . '$GLOBALS["convoca_as_filtros"]["convoca_assistant_fichero_subido"] = [ static fn( $s, $r ) => file_exists( (string) $r ) ];' . "\n"
+            . '$_FILES = ' . $payload . ';' . "\n"
+            . 'register_shutdown_function( static function () { echo "REDIRECT:" . ( $GLOBALS["convoca_as_redirect"] ?? "" ); } );' . "\n"
+            . 'Convoca\\Assistant\\Export_Import::handle_import();' . "\n"
+        );
+
+        $lineas = [];
+        $codigo = 0;
+        // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.system_calls_exec -- proceso hijo de una prueba.
+        exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($script) . ' 2>&1', $lineas, $codigo);
+        unlink($script);
+
+        $salida = implode("\n", $lineas);
+        $this->assertSame(0, $codigo, 'el proceso hijo termina bien: ' . $salida);
+        $this->assertStringNotContainsString('wp_die', $salida, 'un error de importación no puede acabar en wp_die');
+
+        return $salida;
+    }
+
     public function test_sin_archivo_no_se_importa_nada(): void
     {
-        $_FILES = [];
+        $salida = $this->importar_en_proceso([]);
 
-        $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('No se seleccionó ningún archivo');
-
-        Export_Import::handle_import();
+        $this->assertStringContainsString('page=convoca-assistant-tools', $salida, 'vuelve a Herramientas');
+        $this->assertStringContainsString('import_error=', $salida, 'con el error en la query para el aviso');
+        $this->assertStringContainsString('No se seleccion', urldecode($salida));
     }
 
     public function test_un_archivo_que_no_es_json_se_rechaza(): void
     {
         $ruta = tempnam(sys_get_temp_dir(), 'convoca');
         file_put_contents($ruta, '{"_meta":{"type":"knowledge"}}');
-        $_FILES = [
+        $salida = $this->importar_en_proceso([
             'import_file' => [
                 'error' => UPLOAD_ERR_OK,
                 'size' => 100,
                 'name' => 'datos.txt',
                 'tmp_name' => $ruta,
             ],
-        ];
+        ]);
+        @unlink($ruta);
 
-        try {
-            $this->expectException(\RuntimeException::class);
-            $this->expectExceptionMessage('Solo se permiten archivos .json');
-            Export_Import::handle_import();
-        } finally {
-            @unlink($ruta);
-        }
+        $this->assertStringContainsString('import_error=', $salida);
+        $this->assertStringContainsString('Solo se permiten archivos .json', urldecode($salida));
     }
 
     public function test_un_archivo_vacio_se_rechaza(): void
     {
         $ruta = tempnam(sys_get_temp_dir(), 'convoca');
         file_put_contents($ruta, '');
-        $_FILES = [
+        $salida = $this->importar_en_proceso([
             'import_file' => [
                 'error' => UPLOAD_ERR_OK,
                 'size' => 0,
                 'name' => 'datos.json',
                 'tmp_name' => $ruta,
             ],
-        ];
+        ]);
+        @unlink($ruta);
 
-        try {
-            $this->expectException(\RuntimeException::class);
-            $this->expectExceptionMessage('vacío');
-            Export_Import::handle_import();
-        } finally {
-            @unlink($ruta);
-        }
+        $this->assertStringContainsString('vac', urldecode($salida));
     }
 
     public function test_un_json_sin_metadatos_no_se_acepta(): void
     {
         $ruta = tempnam(sys_get_temp_dir(), 'convoca');
         file_put_contents($ruta, '{"faqs":[]}');
-        $_FILES = [
+        $salida = $this->importar_en_proceso([
             'import_file' => [
                 'error' => UPLOAD_ERR_OK,
                 'size' => 12,
                 'name' => 'datos.json',
                 'tmp_name' => $ruta,
             ],
-        ];
+        ]);
+        @unlink($ruta);
 
-        try {
-            $this->expectException(\RuntimeException::class);
-            $this->expectExceptionMessage('Formato de archivo no reconocido');
-            Export_Import::handle_import();
-        } finally {
-            @unlink($ruta);
-        }
+        $this->assertStringContainsString('Formato de archivo no reconocido', urldecode($salida));
     }
 
     public function test_un_tipo_de_importacion_inventado_se_rechaza(): void
     {
         $ruta = tempnam(sys_get_temp_dir(), 'convoca');
         file_put_contents($ruta, '{"_meta":{"type":"inventado"}}');
-        $_FILES = [
+        $salida = $this->importar_en_proceso([
             'import_file' => [
                 'error' => UPLOAD_ERR_OK,
                 'size' => 30,
                 'name' => 'datos.json',
                 'tmp_name' => $ruta,
             ],
-        ];
+        ]);
+        @unlink($ruta);
 
-        try {
-            $this->expectException(\RuntimeException::class);
-            $this->expectExceptionMessage('Tipo de importación no reconocido');
-            Export_Import::handle_import();
-        } finally {
-            @unlink($ruta);
-        }
+        $this->assertStringContainsString('Tipo de importaci', urldecode($salida));
+        $this->assertStringContainsString('no reconocido', urldecode($salida));
     }
 
     public function test_un_archivo_demasiado_grande_se_rechaza(): void
     {
-        $_FILES = [
+        $salida = $this->importar_en_proceso([
             'import_file' => [
                 'error' => UPLOAD_ERR_OK,
                 'size' => 10 * 1024 * 1024,
                 'name' => 'datos.json',
                 'tmp_name' => '/tmp/no-existe',
             ],
-        ];
+        ]);
 
-        $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('tamaño máximo');
-
-        Export_Import::handle_import();
+        $this->assertStringContainsString('tama', urldecode($salida));
+        $this->assertStringContainsString('ximo', urldecode($salida));
     }
 
     public function test_los_errores_de_subida_se_traducen(): void

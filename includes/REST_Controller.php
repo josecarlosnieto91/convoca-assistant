@@ -597,8 +597,19 @@ class REST_Controller {
 	 */
 	public static function rebuild_index( $request ) {
 		$result = Indexer::regenerate();
-		$status = $result['success'] ? 200 : 500;
-		return new \WP_REST_Response( $result, $status );
+		// El panel actualiza su tabla sin recargar con la respuesta (assistant#114): el hash
+		// nuevo es lo único que `Indexer::regenerate()` no devuelve.
+		/**
+		 * Respuesta del endpoint: el resultado de la reconstrucción más el hash publicado.
+		 *
+		 * @var array<string, mixed> $respuesta
+		 */
+		$respuesta = $result;
+		if ( ! empty( $respuesta['success'] ) ) {
+			$respuesta['hash'] = (string) get_option( 'convoca_assistant_index_hash', '' );
+		}
+		$status = $respuesta['success'] ? 200 : 500;
+		return new \WP_REST_Response( $respuesta, $status );
 	}
 
 	/**
