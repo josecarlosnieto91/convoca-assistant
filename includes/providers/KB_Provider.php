@@ -103,6 +103,16 @@ class KB_Provider extends Posts_Provider {
 	}
 
 	/**
+	 * Relaciones por categoría de KB en una sola pasada (assistant#94).
+	 *
+	 * @param array<int, int> $ids Identificadores.
+	 * @return array<int, array<int, array{to: int, type: string, weight: float}>>
+	 */
+	public function get_relations_bulk( array $ids ): array {
+		return $this->relaciones_bulk_por_taxonomia( $ids, 'convoca_kb_cat', 'same_kb_category', 0.3 );
+	}
+
+	/**
 	 * Get default weight.
 	 *
 	 * @return float

@@ -157,6 +157,32 @@ class Posts_Provider implements Knowledge_Provider_Interface {
 	 * @return array<int, array<int, array{to: int, type: string, weight: float}>>
 	 */
 	public function get_relations_bulk( array $ids ): array {
+		$por_categoria = $this->relaciones_bulk_por_taxonomia( $ids, 'category', 'same_category', 0.3 );
+		$por_etiqueta  = $this->relaciones_bulk_por_taxonomia( $ids, 'post_tag', 'same_tag', 0.4 );
+
+		foreach ( $por_etiqueta as $id => $relaciones ) {
+			$por_categoria[ $id ] = array_merge( $por_categoria[ $id ] ?? array(), $relaciones );
+		}
+
+		return $por_categoria;
+	}
+
+	/**
+	 * Relaciones de varias entradas a partir de una sola taxonomía.
+	 *
+	 * Las subclases con taxonomía propia (FAQ y KB) lo usan en `get_relations_bulk()`: antes
+	 * heredaban el bulk de entradas, que solo mira `category`/`post_tag` (vacías en esos CPT) y
+	 * devolvía un array con clave para cada id, así que `Provider_Registry` nunca llamaba a su
+	 * `get_relations()` y las aristas `same_faq_category`/`same_kb_category` no llegaban al
+	 * grafo (assistant#94).
+	 *
+	 * @param array<int, int> $ids       Identificadores.
+	 * @param string          $taxonomia Taxonomía a leer.
+	 * @param string          $tipo      Tipo de arista.
+	 * @param float           $peso      Peso de la arista.
+	 * @return array<int, array<int, array{to: int, type: string, weight: float}>>
+	 */
+	protected function relaciones_bulk_por_taxonomia( array $ids, string $taxonomia, string $tipo, float $peso ): array {
 		$ids = array_values( array_filter( array_map( 'intval', $ids ) ) );
 
 		if ( empty( $ids ) ) {
@@ -164,11 +190,7 @@ class Posts_Provider implements Knowledge_Provider_Interface {
 		}
 
 		$por_entrada = array_fill_keys( $ids, array() );
-		$terminos    = wp_get_object_terms(
-			$ids,
-			array( 'category', 'post_tag' ),
-			array( 'fields' => 'all_with_object_id' )
-		);
+		$terminos    = wp_get_object_terms( $ids, array( $taxonomia ), array( 'fields' => 'all_with_object_id' ) );
 
 		if ( is_wp_error( $terminos ) || ! is_array( $terminos ) ) {
 			return $por_entrada;
@@ -190,14 +212,11 @@ class Posts_Provider implements Knowledge_Provider_Interface {
 				continue;
 			}
 
-			$por_termino[ $termino->taxonomy . ':' . $termino->term_id ][] = $objeto;
+			$por_termino[ $termino->term_id ][] = $objeto;
 		}
 
-		foreach ( $por_termino as $clave => $miembros ) {
-			$es_categoria = 0 === strpos( (string) $clave, 'category:' );
-			$tipo         = $es_categoria ? 'same_category' : 'same_tag';
-			$peso         = $es_categoria ? 0.3 : 0.4;
-			$miembros     = array_values( array_unique( $miembros ) );
+		foreach ( $por_termino as $miembros ) {
+			$miembros = array_values( array_unique( $miembros ) );
 
 			foreach ( $miembros as $origen ) {
 				$vecinos = array_slice( array_values( array_diff( $miembros, array( $origen ) ) ), 0, 10 );

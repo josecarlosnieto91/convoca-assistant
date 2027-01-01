@@ -1528,12 +1528,16 @@ namespace {
 
 			foreach ( $objetos as $objeto ) {
 				foreach ( $taxonomias as $taxonomia ) {
-					foreach ( (array) ( $mapa[ $objeto ][ $taxonomia ] ?? array() ) as $term_id ) {
-						$salida[] = (object) array(
-							'term_id'   => (int) $term_id,
-							'object_id' => (int) $objeto,
-							'taxonomy'  => $taxonomia,
-						);
+					foreach ( (array) ( $mapa[ $objeto ][ $taxonomia ] ?? array() ) as $guardado ) {
+						// La prueba puede preparar ids sueltos o términos con nombre: se aceptan los dos.
+						$tid                 = is_object( $guardado ) ? (int) ( $guardado->term_id ?? 0 ) : (int) $guardado;
+						$termino             = new \WP_Term();
+						$termino->term_id    = $tid;
+						$termino->name       = is_object( $guardado ) ? (string) ( $guardado->name ?? '' ) : '';
+						$termino->taxonomy   = $taxonomia;
+						// `all_with_object_id` la añade como propiedad dinámica en WordPress.
+						$termino->object_id  = (int) $objeto;
+						$salida[]            = $termino;
 					}
 				}
 			}
