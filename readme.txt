@@ -4,7 +4,7 @@ Tags: chatbot, search, knowledge-base, support, privacy
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 0.2.44
+Stable tag: 0.2.45
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,9 @@ Yes. If WooCommerce is active, you can enable products as a knowledge source fro
 
 == Changelog ==
 
+= 0.2.45 =
+* Correcciones del banco Convoca 2027: 32 issues de QA, UX y accesibilidad.
+
 = 0.2.44 =
 * Testado hasta WordPress 7.2; readme y cabecera al día con la última versión de WordPress.
 
@@ -140,6 +143,9 @@ Yes. If WooCommerce is active, you can enable products as a knowledge source fro
 * No external dependencies (everything local)
 
 == Upgrade Notice ==
+
+= 0.2.45 =
+* Correcciones del banco 2027 (QA, UX y accesibilidad).
 
 = 0.2.44 =
 * Solo metadatos: compatibilidad declarada con WordPress 7.2.
